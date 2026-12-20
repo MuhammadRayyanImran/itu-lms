@@ -1,22 +1,78 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ITU Nexus | Learning Portal</title>
-
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* Extra minimal styles for LMS interactive features */
+        .profile { cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .btn-primary {
+            background: #6c5ce7; color: #fff; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+        }
+        .btn-primary:hover { background: #5a4bd1; }
+        .btn-outline {
+            background: transparent; color: #6c5ce7; border: 1.5px solid #6c5ce7;
+            padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+        }
+        .btn-danger {
+            background: #ff4757; color: #fff; border: none; padding: 6px 12px;
+            border-radius: 6px; cursor: pointer; font-size: 12px;
+        }
+        .section-header-row {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+        }
+        .grid-cards {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 20px; margin-top: 16px;
+        }
+        .lms-card {
+            background: #fff; border: 1px solid #e6e8f0; border-radius: 14px;
+            padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); text-align: left;
+        }
+        .lms-card h3 { margin: 6px 0 4px; color: #20213a; }
+        .badge {
+            display: inline-block; background: #edeaff; color: #5a4bd1;
+            font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+        }
+        .badge.done { background: #d4edda; color: #155724; }
+        .badge.pending { background: #fff3cd; color: #856404; }
+        .card-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(20, 21, 45, 0.6);
+            display: none; justify-content: center; align-items: center; z-index: 999; padding: 16px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #fff; padding: 26px; border-radius: 16px; width: 100%;
+            max-width: 440px; max-height: 90vh; overflow-y: auto; position: relative;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.2); text-align: left;
+        }
+        .modal-close {
+            position: absolute; top: 14px; right: 16px; background: none;
+            border: none; font-size: 22px; cursor: pointer; color: #666;
+        }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #333; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid #d5d8e5;
+            border-radius: 8px; font-size: 14px; box-sizing: border-box;
+        }
+        .auth-switch { margin-top: 14px; font-size: 13px; text-align: center; color: #555; }
+        .auth-switch a { color: #6c5ce7; font-weight: 600; cursor: pointer; text-decoration: underline; }
+        .status-msg { font-size: 13px; margin-top: 10px; color: #d63031; }
+    </style>
 </head>
 
 <body>
 
     <header class="navbar">
-
         <div class="logo">
             <span class="logo-icon">N</span>
             <div>
@@ -31,109 +87,166 @@
             <a href="#assignments">Assignments</a>
         </nav>
 
-        <div class="profile">
-            <span>Student Portal</span>
+        <div class="profile" id="portalBtn">
+            <span id="portalBtnText">Student Portal</span>
         </div>
-
     </header>
 
-
     <main>
-
         <section class="hero" id="home">
-
             <div class="hero-content">
-
-                <p class="tagline">
-                    INFORMATION TECHNOLOGY UNIVERSITY
-                </p>
-
-                <h1>
-                    Learn Beyond<br>
-                    <span>Boundaries.</span>
-                </h1>
-
+                <p class="tagline">INFORMATION TECHNOLOGY UNIVERSITY</p>
+                <h1>Learn Beyond<br><span>Boundaries.</span></h1>
                 <p class="description">
                     Your academic journey, organised in one place.
                     Explore courses, manage assignments and
                     stay connected with your learning.
                 </p>
-
-                <a href="#courses" class="explore-btn">
-                    Explore Your Courses →
-                </a>
-
+                <a href="#courses" class="explore-btn">Explore Your Courses →</a>
             </div>
 
             <div class="hero-card">
-
                 <div class="card-circle">N</div>
-
                 <h2>Welcome to Nexus</h2>
-
-                <p>
-                    A smarter space for learning,
-                    collaboration and academic growth.
-                </p>
-
-                <div class="card-footer">
-                    ITU • CS150 PROJECT
-                </div>
-
+                <p>A smarter space for learning, collaboration and academic growth.</p>
+                <div class="card-footer">ITU • CS150 PROJECT</div>
             </div>
-
         </section>
-
 
         <section class="section" id="courses">
-
-            <p class="section-label">YOUR LEARNING SPACE</p>
-
-            <h2>Explore Your Courses</h2>
-
-            <p class="section-description">
-                Access your academic courses and learning resources.
-            </p>
-
-            <div class="empty-card">
-                <span>📚</span>
-                <h3>Courses Coming Soon</h3>
-                <p>
-                    Your courses will appear here once they
-                    are added to the platform.
-                </p>
+            <div class="section-header-row">
+                <div>
+                    <p class="section-label">YOUR LEARNING SPACE</p>
+                    <h2>Explore Your Courses</h2>
+                    <p class="section-description">Access your academic courses and learning resources.</p>
+                </div>
+                <button class="btn-primary" id="openAddCourseBtn" style="display:none;">+ Add Course</button>
             </div>
 
+            <div id="coursesContainer">
+                <div class="empty-card">
+                    <span>📚</span>
+                    <h3>Courses Coming Soon</h3>
+                    <p>Please log in via <strong>Student Portal</strong> to view and manage courses.</p>
+                </div>
+            </div>
         </section>
-
 
         <section class="section assignment-section" id="assignments">
-
-            <p class="section-label">STAY ON TRACK</p>
-
-            <h2>Assignments</h2>
-
-            <div class="empty-card">
-                <span>📝</span>
-                <h3>No Assignments Yet</h3>
-                <p>
-                    Your upcoming academic tasks will be
-                    displayed here.
-                </p>
+            <div class="section-header-row">
+                <div>
+                    <p class="section-label">STAY ON TRACK</p>
+                    <h2>Assignments</h2>
+                </div>
+                <button class="btn-primary" id="openAddAssignmentBtn" style="display:none;">+ Add Assignment</button>
             </div>
 
+            <div id="assignmentsContainer">
+                <div class="empty-card">
+                    <span>📝</span>
+                    <h3>No Assignments Yet</h3>
+                    <p>Your upcoming academic tasks will be displayed here once you log in.</p>
+                </div>
+            </div>
         </section>
-
     </main>
-
 
     <footer>
         <p>ITU NEXUS © 2026</p>
         <p>Student-developed academic project</p>
     </footer>
 
+    <!-- AUTH MODAL (Login / Register) -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="authModal">&times;</button>
+            <h2 id="authTitle">Login to ITU Nexus</h2>
+            <p style="font-size:13px;color:#666;margin-bottom:16px;">Use your email and password.</p>
+            <form id="authForm">
+                <div class="form-group" id="nameGroup" style="display:none;">
+                    <label>Full Name</label>
+                    <input type="text" id="authName" placeholder="e.g. Muhammad Rayyan">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="authEmail" required placeholder="student@itu.edu.pk">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="Min 6 characters">
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%;" id="authSubmitBtn">Log In</button>
+                <p class="status-msg" id="authError"></p>
+            </form>
+            <div class="auth-switch">
+                <span id="authSwitchText">New here?</span>
+                <a id="authSwitchLink">Create an account</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD COURSE MODAL -->
+    <div class="modal-overlay" id="courseModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="courseModal">&times;</button>
+            <h2>Add New Course</h2>
+            <form id="courseForm" style="margin-top:14px;">
+                <div class="form-group">
+                    <label>Course Name</label>
+                    <input type="text" id="courseName" required placeholder="e.g. Programming Fundamentals">
+                </div>
+                <div class="form-group">
+                    <label>Course Code</label>
+                    <input type="text" id="courseCode" required placeholder="e.g. CS101">
+                </div>
+                <div class="form-group">
+                    <label>Instructor Name</label>
+                    <input type="text" id="courseInstructor" required placeholder="e.g. Dr. Sarfraz Raza">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="courseDesc" rows="3" required placeholder="Brief course description..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%;">Save Course</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD ASSIGNMENT MODAL -->
+    <div class="modal-overlay" id="assignmentModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="assignmentModal">&times;</button>
+            <h2>Add Assignment</h2>
+            <form id="assignmentForm" style="margin-top:14px;">
+                <div class="form-group">
+                    <label>Select Course</label>
+                    <select id="assignCourse" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Assignment Title</label>
+                    <input type="text" id="assignTitle" required placeholder="e.g. Lab 14 LMS">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="assignDesc" rows="3" required placeholder="Instructions..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="date" id="assignDeadline" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%;">Save Assignment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- COURSE DETAILS MODAL -->
+    <div class="modal-overlay" id="courseDetailsModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="courseDetailsModal">&times;</button>
+            <div id="courseDetailsContent"></div>
+        </div>
+    </div>
 
     <script type="module" src="script.js"></script>
-
 </body>
 </html>
