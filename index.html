@@ -7,66 +7,187 @@
     <title>ITU Nexus | Learning Portal</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Extra minimal styles for LMS interactive features */
+        /* Theme Variables */
+        :root {
+            --bg-surface: #ffffff;
+            --bg-soft: #f7f7fb;
+            --text-main: #20213a;
+            --text-muted: #5a5d7a;
+            --border-color: #e6e8f0;
+            --accent: #6c5ce7;
+            --accent-hover: #5a4bd1;
+        }
+        body.dark-mode {
+            --bg-surface: #1b1d30;
+            --bg-soft: #121324;
+            --text-main: #f1f2f9;
+            --text-muted: #a6aac8;
+            --border-color: #2d3150;
+            background: #121324;
+            color: #f1f2f9;
+        }
+        body.dark-mode .navbar,
+        body.dark-mode .section,
+        body.dark-mode .assignment-section {
+            background: var(--bg-soft) !important;
+            color: var(--text-main);
+        }
+        body.dark-mode .lms-card,
+        body.dark-mode .stat-card,
+        body.dark-mode .modal-box,
+        body.dark-mode .empty-card {
+            background: var(--bg-surface);
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+        body.dark-mode .lms-card h3,
+        body.dark-mode .stat-value,
+        body.dark-mode .section h2,
+        body.dark-mode .navbar .logo h2 {
+            color: var(--text-main);
+        }
+        body.dark-mode .navbar nav a { color: #d5d8f0; }
+        body.dark-mode .form-group input,
+        body.dark-mode .form-group textarea,
+        body.dark-mode .form-group select,
+        body.dark-mode .search-input {
+            background: #121324;
+            color: #f1f2f9;
+            border-color: var(--border-color);
+        }
+
+        /* Navbar Right Actions */
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .theme-btn {
+            background: transparent; border: 1.5px solid var(--border-color);
+            border-radius: 50%; width: 38px; height: 38px; font-size: 17px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
         .profile { cursor: pointer; display: flex; align-items: center; gap: 10px; }
+
+        /* Buttons */
         .btn-primary {
-            background: #6c5ce7; color: #fff; border: none; padding: 10px 18px;
-            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+            background: var(--accent); color: #fff; border: none; padding: 10px 18px;
+            border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s;
         }
-        .btn-primary:hover { background: #5a4bd1; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
         .btn-outline {
-            background: transparent; color: #6c5ce7; border: 1.5px solid #6c5ce7;
-            padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+            background: transparent; color: var(--accent); border: 1.5px solid var(--accent);
+            padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
         }
+        .btn-outline:hover { background: rgba(108, 92, 231, 0.1); }
         .btn-danger {
-            background: #ff4757; color: #fff; border: none; padding: 6px 12px;
-            border-radius: 6px; cursor: pointer; font-size: 12px;
+            background: #ff4757; color: #fff; border: none; padding: 7px 12px;
+            border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
         }
+
+        /* Stats & Progress Dashboard */
+        .stats-bar {
+            max-width: 1180px; margin: -28px auto 10px; padding: 0 24px;
+            position: relative; z-index: 5; display: none;
+        }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
+        }
+        .stat-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+        .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 700; }
+        .stat-value { font-size: 28px; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+        .progress-track {
+            width: 100%; height: 9px; background: #e6e8f0; border-radius: 20px;
+            margin-top: 10px; overflow: hidden;
+        }
+        body.dark-mode .progress-track { background: #2d3150; }
+        .progress-fill {
+            height: 100%; width: 0%; background: linear-gradient(90deg, #6c5ce7, #00b894);
+            border-radius: 20px; transition: width 0.4s ease;
+        }
+
+        /* Controls (Search & Filter Pills) */
         .section-header-row {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+        }
+        .controls-row {
             display: flex; justify-content: space-between; align-items: center;
             flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
         }
+        .search-input {
+            padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 10px;
+            font-size: 14px; min-width: 240px; max-width: 340px; width: 100%;
+        }
+        .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pill {
+            background: transparent; border: 1.5px solid var(--border-color); color: var(--text-muted);
+            padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+        /* Cards & Badges */
         .grid-cards {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-            gap: 20px; margin-top: 16px;
+            gap: 20px; margin-top: 12px;
         }
         .lms-card {
-            background: #fff; border: 1px solid #e6e8f0; border-radius: 14px;
+            background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 14px;
             padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); text-align: left;
+            transition: transform 0.2s, box-shadow 0.2s;
         }
-        .lms-card h3 { margin: 6px 0 4px; color: #20213a; }
+        .lms-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
+        .lms-card h3 { margin: 8px 0 4px; color: var(--text-main); }
         .badge {
             display: inline-block; background: #edeaff; color: #5a4bd1;
-            font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px;
         }
         .badge.done { background: #d4edda; color: #155724; }
         .badge.pending { background: #fff3cd; color: #856404; }
+        .badge.overdue { background: #ffd6d6; color: #b71c1c; }
+        .badge.soon { background: #ffe8cc; color: #d9480f; }
         .card-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
 
         /* Modals */
         .modal-overlay {
-            position: fixed; inset: 0; background: rgba(20, 21, 45, 0.6);
+            position: fixed; inset: 0; background: rgba(20, 21, 45, 0.65);
             display: none; justify-content: center; align-items: center; z-index: 999; padding: 16px;
         }
         .modal-overlay.active { display: flex; }
         .modal-box {
-            background: #fff; padding: 26px; border-radius: 16px; width: 100%;
+            background: var(--bg-surface); padding: 26px; border-radius: 16px; width: 100%;
             max-width: 440px; max-height: 90vh; overflow-y: auto; position: relative;
-            box-shadow: 0 12px 40px rgba(0,0,0,0.2); text-align: left;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25); text-align: left;
         }
         .modal-close {
             position: absolute; top: 14px; right: 16px; background: none;
-            border: none; font-size: 22px; cursor: pointer; color: #666;
+            border: none; font-size: 22px; cursor: pointer; color: var(--text-muted);
         }
         .form-group { margin-bottom: 14px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #333; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--text-main); }
         .form-group input, .form-group textarea, .form-group select {
-            width: 100%; padding: 10px 12px; border: 1px solid #d5d8e5;
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border-color);
             border-radius: 8px; font-size: 14px; box-sizing: border-box;
         }
-        .auth-switch { margin-top: 14px; font-size: 13px; text-align: center; color: #555; }
-        .auth-switch a { color: #6c5ce7; font-weight: 600; cursor: pointer; text-decoration: underline; }
+        .auth-switch { margin-top: 14px; font-size: 13px; text-align: center; color: var(--text-muted); }
+        .auth-switch a { color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
         .status-msg { font-size: 13px; margin-top: 10px; color: #d63031; }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed; bottom: 20px; right: 20px; z-index: 2000;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            background: #20213a; color: #fff; padding: 12px 18px; border-radius: 10px;
+            font-size: 13px; font-weight: 600; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            animation: slideIn 0.25s ease;
+        }
+        .toast.success { background: #009432; }
+        .toast.error { background: #d63031; }
+        @keyframes slideIn {
+            from { transform: translateX(40px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
     </style>
 </head>
 
@@ -87,8 +208,11 @@
             <a href="#assignments">Assignments</a>
         </nav>
 
-        <div class="profile" id="portalBtn">
-            <span id="portalBtnText">Student Portal</span>
+        <div class="nav-right">
+            <button class="theme-btn" id="themeToggleBtn" title="Toggle Dark Mode">🌙</button>
+            <div class="profile" id="portalBtn">
+                <span id="portalBtnText">Student Portal</span>
+            </div>
         </div>
     </header>
 
@@ -113,6 +237,27 @@
             </div>
         </section>
 
+        <!-- LIVE DASHBOARD STATS -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Courses</div>
+                    <div class="stat-value" id="statCourses">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Pending Assignments</div>
+                    <div class="stat-value" id="statPending">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Completion Progress</div>
+                    <div class="stat-value" id="statProgress">0%</div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <section class="section" id="courses">
             <div class="section-header-row">
                 <div>
@@ -121,6 +266,10 @@
                     <p class="section-description">Access your academic courses and learning resources.</p>
                 </div>
                 <button class="btn-primary" id="openAddCourseBtn" style="display:none;">+ Add Course</button>
+            </div>
+
+            <div class="controls-row" id="courseControls" style="display:none;">
+                <input type="text" class="search-input" id="courseSearch" placeholder="🔍 Search courses by name or code...">
             </div>
 
             <div id="coursesContainer">
@@ -141,6 +290,14 @@
                 <button class="btn-primary" id="openAddAssignmentBtn" style="display:none;">+ Add Assignment</button>
             </div>
 
+            <div class="controls-row" id="assignmentControls" style="display:none;">
+                <div class="filter-pills">
+                    <button class="pill active" data-filter="all">All</button>
+                    <button class="pill" data-filter="pending">Pending</button>
+                    <button class="pill" data-filter="completed">Completed</button>
+                </div>
+            </div>
+
             <div id="assignmentsContainer">
                 <div class="empty-card">
                     <span>📝</span>
@@ -156,12 +313,15 @@
         <p>Student-developed academic project</p>
     </footer>
 
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
     <!-- AUTH MODAL (Login / Register) -->
     <div class="modal-overlay" id="authModal">
         <div class="modal-box">
             <button class="modal-close" data-close="authModal">&times;</button>
             <h2 id="authTitle">Login to ITU Nexus</h2>
-            <p style="font-size:13px;color:#666;margin-bottom:16px;">Use your email and password.</p>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Use your email and password.</p>
             <form id="authForm">
                 <div class="form-group" id="nameGroup" style="display:none;">
                     <label>Full Name</label>
@@ -185,12 +345,13 @@
         </div>
     </div>
 
-    <!-- ADD COURSE MODAL -->
+    <!-- ADD / EDIT COURSE MODAL -->
     <div class="modal-overlay" id="courseModal">
         <div class="modal-box">
             <button class="modal-close" data-close="courseModal">&times;</button>
-            <h2>Add New Course</h2>
+            <h2 id="courseModalTitle">Add New Course</h2>
             <form id="courseForm" style="margin-top:14px;">
+                <input type="hidden" id="editCourseId">
                 <div class="form-group">
                     <label>Course Name</label>
                     <input type="text" id="courseName" required placeholder="e.g. Programming Fundamentals">
@@ -207,17 +368,18 @@
                     <label>Description</label>
                     <textarea id="courseDesc" rows="3" required placeholder="Brief course description..."></textarea>
                 </div>
-                <button type="submit" class="btn-primary" style="width:100%;">Save Course</button>
+                <button type="submit" class="btn-primary" style="width:100%;" id="courseSubmitBtn">Save Course</button>
             </form>
         </div>
     </div>
 
-    <!-- ADD ASSIGNMENT MODAL -->
+    <!-- ADD / EDIT ASSIGNMENT MODAL -->
     <div class="modal-overlay" id="assignmentModal">
         <div class="modal-box">
             <button class="modal-close" data-close="assignmentModal">&times;</button>
-            <h2>Add Assignment</h2>
+            <h2 id="assignModalTitle">Add Assignment</h2>
             <form id="assignmentForm" style="margin-top:14px;">
+                <input type="hidden" id="editAssignId">
                 <div class="form-group">
                     <label>Select Course</label>
                     <select id="assignCourse" required></select>
@@ -234,7 +396,7 @@
                     <label>Deadline</label>
                     <input type="date" id="assignDeadline" required>
                 </div>
-                <button type="submit" class="btn-primary" style="width:100%;">Save Assignment</button>
+                <button type="submit" class="btn-primary" style="width:100%;" id="assignSubmitBtn">Save Assignment</button>
             </form>
         </div>
     </div>

@@ -13,6 +13,8 @@ let currentUser = null;
 let isRegisterMode = false;
 let cachedCourses = [];
 let cachedAssignments = [];
+let currentFilter = "all";
+let courseSearchQuery = "";
 
 // Elements
 const portalBtn = document.getElementById("portalBtn");
@@ -21,6 +23,32 @@ const openAddCourseBtn = document.getElementById("openAddCourseBtn");
 const openAddAssignmentBtn = document.getElementById("openAddAssignmentBtn");
 const coursesContainer = document.getElementById("coursesContainer");
 const assignmentsContainer = document.getElementById("assignmentsContainer");
+const statsBar = document.getElementById("statsBar");
+const courseControls = document.getElementById("courseControls");
+const assignmentControls = document.getElementById("assignmentControls");
+const themeToggleBtn = document.getElementById("themeToggleBtn");
+
+// Toast Notification helper
+function showToast(message, type = "success") {
+    const container = document.getElementById("toastContainer");
+    const toast = document.createElement("div");
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// Dark Mode Toggle
+if (localStorage.getItem("itu-theme") === "dark") {
+    document.body.classList.add("dark-mode");
+    themeToggleBtn.textContent = "☀️";
+}
+themeToggleBtn.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+    const isDark = document.body.classList.contains("dark-mode");
+    themeToggleBtn.textContent = isDark ? "☀️" : "🌙";
+    localStorage.setItem("itu-theme", isDark ? "dark" : "light");
+});
 
 // Modal helpers
 const openModal = (id) => document.getElementById(id).classList.add("active");
@@ -35,11 +63,12 @@ document.querySelectorAll(".modal-overlay").forEach(overlay => {
     });
 });
 
-// Portal button: Login if logged out, Logout if logged in
+// Portal button
 portalBtn.addEventListener("click", async () => {
     if (currentUser) {
         if (confirm(`Logged in as ${currentUser.email}\nDo you want to Log Out?`)) {
             await signOut(auth);
+            showToast("Logged out successfully");
         }
     } else {
         openModal("authModal");
@@ -75,14 +104,31 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
                 email,
                 createdAt: serverTimestamp()
             });
+            showToast("Account created! Welcome to ITU Nexus");
         } else {
             await signInWithEmailAndPassword(auth, email, password);
+            showToast("Welcome back!");
         }
         closeModal("authModal");
         document.getElementById("authForm").reset();
     } catch (err) {
         errEl.textContent = err.message.replace("Firebase: ", "");
     }
+});
+
+// Search & Filter Listeners
+document.getElementById("courseSearch").addEventListener("input", (e) => {
+    courseSearchQuery = e.target.value.trim().toLowerCase();
+    renderCourses();
+});
+
+document.querySelectorAll(".pill").forEach(pill => {
+    pill.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentFilter = pill.dataset.filter;
+        renderAssignments();
+    });
 });
 
 // Watch Auth State
@@ -92,11 +138,17 @@ onAuthStateChanged(auth, async (user) => {
         portalBtnText.textContent = `Logout (${user.email.split("@")[0]})`;
         openAddCourseBtn.style.display = "inline-block";
         openAddAssignmentBtn.style.display = "inline-block";
+        statsBar.style.display = "block";
+        courseControls.style.display = "flex";
+        assignmentControls.style.display = "flex";
         await loadAllData();
     } else {
         portalBtnText.textContent = "Student Portal";
         openAddCourseBtn.style.display = "none";
         openAddAssignmentBtn.style.display = "none";
+        statsBar.style.display = "none";
+        courseControls.style.display = "none";
+        assignmentControls.style.display = "none";
         coursesContainer.innerHTML = `
             <div class="empty-card">
                 <span>🔒</span>
@@ -112,7 +164,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
-// Load Courses & Assignments from Firestore
+// Load Data from Firestore
 async function loadAllData() {
     const courseSnap = await getDocs(collection(db, "courses"));
     cachedCourses = courseSnap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -120,48 +172,94 @@ async function loadAllData() {
     const assignSnap = await getDocs(collection(db, "assignments"));
     cachedAssignments = assignSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
+    updateStats();
     renderCourses();
     renderAssignments();
     populateCourseDropdown();
 }
 
+function updateStats() {
+    const totalCourses = cachedCourses.length;
+    const totalAssigns = cachedAssignments.length;
+    const doneAssigns = cachedAssignments.filter(a =>
+        currentUser && (a.completedBy || []).includes(currentUser.uid)
+    ).length;
+    const pendingAssigns = totalAssigns - doneAssigns;
+    const pct = totalAssigns === 0 ? 0 : Math.round((doneAssigns / totalAssigns) * 100);
+
+    document.getElementById("statCourses").textContent = totalCourses;
+    document.getElementById("statPending").textContent = pendingAssigns;
+    document.getElementById("statProgress").textContent = `${pct}%`;
+    document.getElementById("progressFill").style.width = `${pct}%`;
+}
+
+function getDeadlineBadge(dateStr, isDone) {
+    if (isDone || !dateStr) return "";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const due = new Date(dateStr + "T00:00:00");
+    const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return `<span class="badge overdue" style="margin-left:6px;">Overdue</span>`;
+    if (diffDays <= 2) return `<span class="badge soon" style="margin-left:6px;">Due Soon</span>`;
+    return "";
+}
+
 function renderCourses() {
-    if (cachedCourses.length === 0) {
+    const filtered = cachedCourses.filter(c =>
+        c.name.toLowerCase().includes(courseSearchQuery) ||
+        c.code.toLowerCase().includes(courseSearchQuery) ||
+        c.instructor.toLowerCase().includes(courseSearchQuery)
+    );
+
+    if (filtered.length === 0) {
         coursesContainer.innerHTML = `
             <div class="empty-card">
                 <span>📚</span>
-                <h3>No Courses Added Yet</h3>
-                <p>Click <strong>+ Add Course</strong> to create your first ITU course.</p>
+                <h3>${courseSearchQuery ? "No Matching Courses" : "No Courses Added Yet"}</h3>
+                <p>${courseSearchQuery ? "Try a different keyword." : "Click <strong>+ Add Course</strong> to create your first ITU course."}</p>
             </div>`;
         return;
     }
 
-    coursesContainer.innerHTML = `<div class="grid-cards">${cachedCourses.map(c => `
+    coursesContainer.innerHTML = `<div class="grid-cards">${filtered.map(c => {
+        const count = cachedAssignments.filter(a => a.courseId === c.id).length;
+        return `
         <div class="lms-card">
             <span class="badge">${c.code}</span>
+            <span class="badge" style="margin-left:6px;background:rgba(0,184,148,0.12);color:#00897b;">${count} Task${count === 1 ? "" : "s"}</span>
             <h3>${c.name}</h3>
-            <p style="font-size:13px;color:#555;margin:4px 0;">Instructor: <strong>${c.instructor}</strong></p>
-            <p style="font-size:13px;color:#666;margin-top:8px;">${c.description}</p>
+            <p style="font-size:13px;color:var(--text-muted);margin:4px 0;">Instructor: <strong>${c.instructor}</strong></p>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:8px;">${c.description}</p>
             <div class="card-actions">
-                <button class="btn-outline" onclick="window.viewCourseDetails('${c.id}')">View Details</button>
+                <button class="btn-outline" onclick="window.viewCourseDetails('${c.id}')">Details</button>
+                <button class="btn-outline" onclick="window.editCourse('${c.id}')">Edit</button>
                 <button class="btn-danger" onclick="window.deleteCourse('${c.id}')">Delete</button>
             </div>
-        </div>
-    `).join("")}</div>`;
+        </div>`;
+    }).join("")}</div>`;
 }
 
 function renderAssignments() {
-    if (cachedAssignments.length === 0) {
+    let list = [...cachedAssignments].sort((a, b) => (a.deadline || "").localeCompare(b.deadline || ""));
+
+    list = list.filter(a => {
+        const isDone = currentUser && (a.completedBy || []).includes(currentUser.uid);
+        if (currentFilter === "pending") return !isDone;
+        if (currentFilter === "completed") return isDone;
+        return true;
+    });
+
+    if (list.length === 0) {
         assignmentsContainer.innerHTML = `
             <div class="empty-card">
                 <span>📝</span>
-                <h3>No Assignments Yet</h3>
-                <p>Click <strong>+ Add Assignment</strong> to create an assignment for a course.</p>
+                <h3>No Assignments Found</h3>
+                <p>Switch filters or click <strong>+ Add Assignment</strong> to add a new task.</p>
             </div>`;
         return;
     }
 
-    assignmentsContainer.innerHTML = `<div class="grid-cards">${cachedAssignments.map(a => {
+    assignmentsContainer.innerHTML = `<div class="grid-cards">${list.map(a => {
         const course = cachedCourses.find(c => c.id === a.courseId);
         const completedBy = a.completedBy || [];
         const isDone = currentUser && completedBy.includes(currentUser.uid);
@@ -170,13 +268,15 @@ function renderAssignments() {
         <div class="lms-card">
             <span class="badge ${isDone ? "done" : "pending"}">${isDone ? "Completed" : "Pending"}</span>
             <span class="badge" style="margin-left:6px;">${course ? course.code : "Course"}</span>
+            ${getDeadlineBadge(a.deadline, isDone)}
             <h3>${a.title}</h3>
-            <p style="font-size:13px;color:#666;margin:6px 0;">${a.description}</p>
-            <p style="font-size:12px;color:#444;">Deadline: <strong>${a.deadline}</strong></p>
+            <p style="font-size:13px;color:var(--text-muted);margin:6px 0;">${a.description}</p>
+            <p style="font-size:12px;color:var(--text-main);">Deadline: <strong>${a.deadline}</strong></p>
             <div class="card-actions">
                 <button class="${isDone ? "btn-outline" : "btn-primary"}" onclick="window.toggleComplete('${a.id}', ${isDone})">
                     ${isDone ? "Mark Pending" : "Mark Completed"}
                 </button>
+                <button class="btn-outline" onclick="window.editAssignment('${a.id}')">Edit</button>
                 <button class="btn-danger" onclick="window.deleteAssignment('${a.id}')">Delete</button>
             </div>
         </div>`;
@@ -188,50 +288,111 @@ function populateCourseDropdown() {
     sel.innerHTML = cachedCourses.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join("");
 }
 
-// Open Add Course / Assignment modals
-openAddCourseBtn.addEventListener("click", () => openModal("courseModal"));
+// Open Add Course Modal (Fresh)
+openAddCourseBtn.addEventListener("click", () => {
+    document.getElementById("editCourseId").value = "";
+    document.getElementById("courseModalTitle").textContent = "Add New Course";
+    document.getElementById("courseSubmitBtn").textContent = "Save Course";
+    document.getElementById("courseForm").reset();
+    openModal("courseModal");
+});
+
+// Open Add Assignment Modal (Fresh)
 openAddAssignmentBtn.addEventListener("click", () => {
     if (cachedCourses.length === 0) {
-        alert("Pehle kam az kam ek Course add karo!");
+        showToast("Pehle kam az kam ek Course add karo!", "error");
         return;
     }
+    document.getElementById("editAssignId").value = "";
+    document.getElementById("assignModalTitle").textContent = "Add Assignment";
+    document.getElementById("assignSubmitBtn").textContent = "Save Assignment";
+    document.getElementById("assignmentForm").reset();
     populateCourseDropdown();
     openModal("assignmentModal");
 });
 
-// Save Course
+// Save / Update Course
 document.getElementById("courseForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    await addDoc(collection(db, "courses"), {
+    const editId = document.getElementById("editCourseId").value;
+    const payload = {
         name: document.getElementById("courseName").value.trim(),
         code: document.getElementById("courseCode").value.trim(),
         instructor: document.getElementById("courseInstructor").value.trim(),
-        description: document.getElementById("courseDesc").value.trim(),
-        createdBy: currentUser.uid,
-        createdAt: serverTimestamp()
-    });
+        description: document.getElementById("courseDesc").value.trim()
+    };
+
+    if (editId) {
+        await updateDoc(doc(db, "courses", editId), payload);
+        showToast("Course updated!");
+    } else {
+        await addDoc(collection(db, "courses"), {
+            ...payload,
+            createdBy: currentUser.uid,
+            createdAt: serverTimestamp()
+        });
+        showToast("Course added!");
+    }
     document.getElementById("courseForm").reset();
     closeModal("courseModal");
     await loadAllData();
 });
 
-// Save Assignment
+// Save / Update Assignment
 document.getElementById("assignmentForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    await addDoc(collection(db, "assignments"), {
+    const editId = document.getElementById("editAssignId").value;
+    const payload = {
         courseId: document.getElementById("assignCourse").value,
         title: document.getElementById("assignTitle").value.trim(),
         description: document.getElementById("assignDesc").value.trim(),
-        deadline: document.getElementById("assignDeadline").value,
-        completedBy: [],
-        createdAt: serverTimestamp()
-    });
+        deadline: document.getElementById("assignDeadline").value
+    };
+
+    if (editId) {
+        await updateDoc(doc(db, "assignments", editId), payload);
+        showToast("Assignment updated!");
+    } else {
+        await addDoc(collection(db, "assignments"), {
+            ...payload,
+            completedBy: [],
+            createdAt: serverTimestamp()
+        });
+        showToast("Assignment added!");
+    }
     document.getElementById("assignmentForm").reset();
     closeModal("assignmentModal");
     await loadAllData();
 });
 
-// Global actions for inline buttons
+// Global Actions
+window.editCourse = (courseId) => {
+    const c = cachedCourses.find(x => x.id === courseId);
+    if (!c) return;
+    document.getElementById("editCourseId").value = c.id;
+    document.getElementById("courseName").value = c.name;
+    document.getElementById("courseCode").value = c.code;
+    document.getElementById("courseInstructor").value = c.instructor;
+    document.getElementById("courseDesc").value = c.description;
+    document.getElementById("courseModalTitle").textContent = "Edit Course";
+    document.getElementById("courseSubmitBtn").textContent = "Update Course";
+    openModal("courseModal");
+};
+
+window.editAssignment = (assignId) => {
+    const a = cachedAssignments.find(x => x.id === assignId);
+    if (!a) return;
+    populateCourseDropdown();
+    document.getElementById("editAssignId").value = a.id;
+    document.getElementById("assignCourse").value = a.courseId;
+    document.getElementById("assignTitle").value = a.title;
+    document.getElementById("assignDesc").value = a.description;
+    document.getElementById("assignDeadline").value = a.deadline;
+    document.getElementById("assignModalTitle").textContent = "Edit Assignment";
+    document.getElementById("assignSubmitBtn").textContent = "Update Assignment";
+    openModal("assignmentModal");
+};
+
 window.viewCourseDetails = (courseId) => {
     const c = cachedCourses.find(x => x.id === courseId);
     if (!c) return;
@@ -240,16 +401,16 @@ window.viewCourseDetails = (courseId) => {
     document.getElementById("courseDetailsContent").innerHTML = `
         <span class="badge">${c.code}</span>
         <h2 style="margin:8px 0 4px;">${c.name}</h2>
-        <p style="font-size:13px;color:#555;margin-bottom:10px;">Instructor: <strong>${c.instructor}</strong></p>
-        <p style="font-size:14px;color:#333;margin-bottom:18px;">${c.description}</p>
-        <hr style="border:none;border-top:1px solid #eee;margin:14px 0;">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Instructor: <strong>${c.instructor}</strong></p>
+        <p style="font-size:14px;color:var(--text-main);margin-bottom:18px;">${c.description}</p>
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:14px 0;">
         <h3>Course Assignments (${courseAssigns.length})</h3>
         ${courseAssigns.length === 0
-            ? `<p style="font-size:13px;color:#666;margin-top:8px;">No assignments for this course yet.</p>`
+            ? `<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">No assignments for this course yet.</p>`
             : courseAssigns.map(a => `
-                <div style="background:#f7f7fb;padding:10px 12px;border-radius:8px;margin-top:10px;">
-                    <strong>${a.title}</strong> <span style="font-size:12px;color:#666;">(Due: ${a.deadline})</span>
-                    <p style="font-size:13px;color:#555;margin-top:4px;">${a.description}</p>
+                <div style="background:var(--bg-soft);padding:10px 12px;border-radius:8px;margin-top:10px;border:1px solid var(--border-color);">
+                    <strong>${a.title}</strong> <span style="font-size:12px;color:var(--text-muted);">(Due: ${a.deadline})</span>
+                    <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">${a.description}</p>
                 </div>`).join("")}
     `;
     openModal("courseDetailsModal");
@@ -261,8 +422,10 @@ window.toggleComplete = async (assignId, currentlyDone) => {
     let completedBy = [...(a.completedBy || [])];
     if (currentlyDone) {
         completedBy = completedBy.filter(uid => uid !== currentUser.uid);
+        showToast("Marked as Pending");
     } else if (!completedBy.includes(currentUser.uid)) {
         completedBy.push(currentUser.uid);
+        showToast("Assignment Completed! 🎉");
     }
     await updateDoc(doc(db, "assignments", assignId), { completedBy });
     await loadAllData();
@@ -271,11 +434,13 @@ window.toggleComplete = async (assignId, currentlyDone) => {
 window.deleteCourse = async (courseId) => {
     if (!confirm("Delete this course?")) return;
     await deleteDoc(doc(db, "courses", courseId));
+    showToast("Course deleted", "error");
     await loadAllData();
 };
 
 window.deleteAssignment = async (assignId) => {
     if (!confirm("Delete this assignment?")) return;
     await deleteDoc(doc(db, "assignments", assignId));
+    showToast("Assignment deleted", "error");
     await loadAllData();
 };
