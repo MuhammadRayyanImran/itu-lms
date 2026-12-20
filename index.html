@@ -1,23 +1,137 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>ITU LMS</title>
+    <title>ITU Nexus | Learning Portal</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <h1>ITU Learning Management System</h1>
+    <header class="navbar">
 
-    <p>Welcome to ITU LMS</p>
+        <div class="logo">
+            <span class="logo-icon">N</span>
+            <div>
+                <h2>ITU NEXUS</h2>
+                <small>LEARNING PORTAL</small>
+            </div>
+        </div>
 
-    <p>Student-developed project for CS150.</p>
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#courses">Courses</a>
+            <a href="#assignments">Assignments</a>
+        </nav>
+
+        <div class="profile">
+            <span>Student Portal</span>
+        </div>
+
+    </header>
+
+
+    <main>
+
+        <section class="hero" id="home">
+
+            <div class="hero-content">
+
+                <p class="tagline">
+                    INFORMATION TECHNOLOGY UNIVERSITY
+                </p>
+
+                <h1>
+                    Learn Beyond<br>
+                    <span>Boundaries.</span>
+                </h1>
+
+                <p class="description">
+                    Your academic journey, organised in one place.
+                    Explore courses, manage assignments and
+                    stay connected with your learning.
+                </p>
+
+                <a href="#courses" class="explore-btn">
+                    Explore Your Courses →
+                </a>
+
+            </div>
+
+            <div class="hero-card">
+
+                <div class="card-circle">N</div>
+
+                <h2>Welcome to Nexus</h2>
+
+                <p>
+                    A smarter space for learning,
+                    collaboration and academic growth.
+                </p>
+
+                <div class="card-footer">
+                    ITU • CS150 PROJECT
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="section" id="courses">
+
+            <p class="section-label">YOUR LEARNING SPACE</p>
+
+            <h2>Explore Your Courses</h2>
+
+            <p class="section-description">
+                Access your academic courses and learning resources.
+            </p>
+
+            <div class="empty-card">
+                <span>📚</span>
+                <h3>Courses Coming Soon</h3>
+                <p>
+                    Your courses will appear here once they
+                    are added to the platform.
+                </p>
+            </div>
+
+        </section>
+
+
+        <section class="section assignment-section" id="assignments">
+
+            <p class="section-label">STAY ON TRACK</p>
+
+            <h2>Assignments</h2>
+
+            <div class="empty-card">
+                <span>📝</span>
+                <h3>No Assignments Yet</h3>
+                <p>
+                    Your upcoming academic tasks will be
+                    displayed here.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+        <p>ITU NEXUS © 2026</p>
+        <p>Student-developed academic project</p>
+    </footer>
+
 
     <script type="module" src="script.js"></script>
 

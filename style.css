@@ -1,9 +1,269 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
 body {
-    background-color: #f4f6f9;
     font-family: Arial, sans-serif;
+    background: #f7f7fb;
+    color: #20213a;
+}
+
+/* NAVBAR */
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    background: white;
+    border-bottom: 1px solid #e9e8f0;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-icon {
+    background: #6254d9;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.logo h2 {
+    font-size: 18px;
+    letter-spacing: 1px;
+}
+
+.logo small {
+    color: #77758d;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+nav {
+    display: flex;
+    gap: 30px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #55546b;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #6254d9;
+}
+
+.profile {
+    background: #eeecff;
+    color: #6254d9;
+    padding: 11px 18px;
+    border-radius: 25px;
+    font-size: 13px;
+}
+
+/* HERO SECTION */
+
+.hero {
+    background: linear-gradient(120deg, #171936, #39316f);
+    color: white;
+    padding: 100px 10%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 50px;
+}
+
+.hero-content {
+    max-width: 570px;
+}
+
+.tagline {
+    color: #b8b0ff;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-size: 62px;
+    line-height: 1.15;
+    margin-bottom: 25px;
+}
+
+.hero h1 span {
+    color: #a99cff;
+}
+
+.description {
+    color: #d0cee4;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+.explore-btn {
+    display: inline-block;
+    background: #8c7cf4;
+    color: white;
+    padding: 15px 25px;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.explore-btn:hover {
+    background: #7564e5;
+}
+
+/* HERO CARD */
+
+.hero-card {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 35px;
+    border-radius: 20px;
+    max-width: 310px;
     text-align: center;
 }
 
-h1 {
-    color: navy;
+.card-circle {
+    background: #a99cff;
+    color: #171936;
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 25px;
+    font-size: 35px;
+    font-weight: bold;
+}
+
+.hero-card h2 {
+    margin-bottom: 15px;
+}
+
+.hero-card p {
+    color: #d0cee4;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+.card-footer {
+    margin-top: 30px;
+    color: #b8b0ff;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+/* SECTIONS */
+
+.section {
+    padding: 75px 10%;
+}
+
+.section-label {
+    color: #7564e5;
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+.section h2 {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.section-description {
+    color: #77758d;
+    margin-bottom: 30px;
+}
+
+.empty-card {
+    background: white;
+    padding: 40px;
+    border-radius: 15px;
+    border: 1px solid #e9e8f0;
+    text-align: center;
+}
+
+.empty-card span {
+    font-size: 35px;
+}
+
+.empty-card h3 {
+    margin: 15px 0;
+}
+
+.empty-card p {
+    color: #77758d;
+    line-height: 1.6;
+}
+
+.assignment-section {
+    background: #eeecfa;
+}
+
+/* FOOTER */
+
+footer {
+    background: #171936;
+    color: #c5c3d9;
+    padding: 25px 10%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .navbar {
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    nav {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 65px 8%;
+    }
+
+    .hero h1 {
+        font-size: 43px;
+    }
+
+    .hero-card {
+        width: 100%;
+        max-width: none;
+    }
+
+    .section {
+        padding: 55px 8%;
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 12px;
+    }
 }
