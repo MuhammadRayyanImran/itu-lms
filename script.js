@@ -15,6 +15,7 @@ let cachedCourses = [];
 let cachedAssignments = [];
 let currentFilter = "all";
 let courseSearchQuery = "";
+let activePage = "home";
 
 // Elements
 const portalBtn = document.getElementById("portalBtn");
@@ -48,6 +49,36 @@ themeToggleBtn.addEventListener("click", () => {
     const isDark = document.body.classList.contains("dark-mode");
     themeToggleBtn.textContent = isDark ? "☀️" : "🌙";
     localStorage.setItem("itu-theme", isDark ? "dark" : "light");
+});
+
+// Multi-Page View Switcher
+function switchPage(pageId) {
+    activePage = pageId;
+
+    document.querySelectorAll(".page-view").forEach(section => {
+        section.classList.remove("active-view");
+    });
+    const target = document.getElementById(pageId);
+    if (target) {
+        target.classList.add("active-view");
+    }
+
+    document.querySelectorAll(".navbar nav a.nav-link").forEach(link => {
+        link.classList.toggle("active-link", link.dataset.page === pageId);
+    });
+
+    if (statsBar) {
+        statsBar.style.display = currentUser && pageId !== "gpa" ? "block" : "none";
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll("[data-page]").forEach(el => {
+    el.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchPage(el.dataset.page);
+    });
 });
 
 // Modal helpers
@@ -138,7 +169,7 @@ onAuthStateChanged(auth, async (user) => {
         portalBtnText.textContent = `Logout (${user.email.split("@")[0]})`;
         openAddCourseBtn.style.display = "inline-block";
         openAddAssignmentBtn.style.display = "inline-block";
-        statsBar.style.display = "block";
+        statsBar.style.display = activePage === "gpa" ? "none" : "block";
         courseControls.style.display = "flex";
         assignmentControls.style.display = "flex";
         await loadAllData();
@@ -286,10 +317,12 @@ function renderAssignments() {
             <h3>${a.title}</h3>
             <p style="font-size:13px;color:var(--text-muted);margin:6px 0;">${a.description}</p>
             <p style="font-size:12px;color:var(--text-main);">Deadline: <strong>${a.deadline}</strong></p>
+            ${a.fileName ? `<div class="file-chip">📎 ${a.fileName}</div>` : ""}
             <div class="card-actions">
                 <button class="${isDone ? "btn-outline" : "btn-primary"}" onclick="window.toggleComplete('${a.id}', ${isDone})">
                     ${isDone ? "Mark Pending" : "Mark Completed"}
                 </button>
+                ${a.fileData ? `<button class="btn-outline" onclick="window.viewAssignmentFile('${a.id}')">View File</button>` : ""}
                 <button class="btn-outline" onclick="window.editAssignment('${a.id}')">Edit</button>
                 <button class="btn-danger" onclick="window.deleteAssignment('${a.id}')">Delete</button>
             </div>
@@ -441,6 +474,7 @@ openAddAssignmentBtn.addEventListener("click", () => {
     document.getElementById("assignModalTitle").textContent = "Add Assignment";
     document.getElementById("assignSubmitBtn").textContent = "Save Assignment";
     document.getElementById("assignmentForm").reset();
+    document.getElementById("currentFileLabel").textContent = "";
     populateCourseDropdown();
     openModal("assignmentModal");
 });
@@ -472,16 +506,44 @@ document.getElementById("courseForm").addEventListener("submit", async (e) => {
     await loadAllData();
 });
 
-// Save / Update Assignment
+// Helper: Read file as Base64 Data URL
+function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
+// Save / Update Assignment (with File Upload)
 document.getElementById("assignmentForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const editId = document.getElementById("editAssignId").value;
+    const fileInput = document.getElementById("assignFile");
+    const file = fileInput.files[0];
+
     const payload = {
         courseId: document.getElementById("assignCourse").value,
         title: document.getElementById("assignTitle").value.trim(),
         description: document.getElementById("assignDesc").value.trim(),
         deadline: document.getElementById("assignDeadline").value
     };
+
+    if (file) {
+        if (file.size > 700 * 1024) {
+            showToast("File 700KB se chhoti rakho (Firestore limit).", "error");
+            return;
+        }
+        try {
+            payload.fileName = file.name;
+            payload.fileType = file.type || "application/octet-stream";
+            payload.fileData = await readFileAsDataURL(file);
+        } catch (err) {
+            showToast("File read karne mein masla aaya!", "error");
+            return;
+        }
+    }
 
     if (editId) {
         await updateDoc(doc(db, "assignments", editId), payload);
@@ -495,6 +557,7 @@ document.getElementById("assignmentForm").addEventListener("submit", async (e) =
         showToast("Assignment added!");
     }
     document.getElementById("assignmentForm").reset();
+    document.getElementById("currentFileLabel").textContent = "";
     closeModal("assignmentModal");
     await loadAllData();
 });
@@ -522,6 +585,9 @@ window.editAssignment = (assignId) => {
     document.getElementById("assignTitle").value = a.title;
     document.getElementById("assignDesc").value = a.description;
     document.getElementById("assignDeadline").value = a.deadline;
+    document.getElementById("currentFileLabel").textContent = a.fileName
+        ? `Current file: ${a.fileName} (nayi file choose karne par replace hogi)`
+        : "";
     document.getElementById("assignModalTitle").textContent = "Edit Assignment";
     document.getElementById("assignSubmitBtn").textContent = "Update Assignment";
     openModal("assignmentModal");
@@ -548,6 +614,41 @@ window.viewCourseDetails = (courseId) => {
                 </div>`).join("")}
     `;
     openModal("courseDetailsModal");
+};
+
+window.viewAssignmentFile = (assignId) => {
+    const a = cachedAssignments.find(x => x.id === assignId);
+    if (!a || !a.fileData) return;
+
+    document.getElementById("fileViewerTitle").textContent = a.fileName || "Attached File";
+    const container = document.getElementById("fileViewerContent");
+    const type = a.fileType || "";
+
+    if (type.startsWith("image/")) {
+        container.innerHTML = `
+            <div class="file-preview-box">
+                <img src="${a.fileData}" alt="${a.fileName}">
+            </div>
+            <div style="margin-top:12px; text-align:right;">
+                <a class="btn-primary" href="${a.fileData}" download="${a.fileName}" style="text-decoration:none; display:inline-block;">Download File</a>
+            </div>`;
+    } else if (type === "application/pdf") {
+        container.innerHTML = `
+            <div class="file-preview-box">
+                <iframe src="${a.fileData}"></iframe>
+            </div>
+            <div style="margin-top:12px; text-align:right;">
+                <a class="btn-primary" href="${a.fileData}" download="${a.fileName}" style="text-decoration:none; display:inline-block;">Download PDF</a>
+            </div>`;
+    } else {
+        container.innerHTML = `
+            <p style="font-size:14px; color:var(--text-muted); margin:14px 0;">
+                Is file type ka direct preview browser support nahi karta. Download kar ke open karein:
+            </p>
+            <a class="btn-primary" href="${a.fileData}" download="${a.fileName}" style="text-decoration:none; display:inline-block;">Download ${a.fileName}</a>`;
+    }
+
+    openModal("fileViewerModal");
 };
 
 window.toggleComplete = async (assignId, currentlyDone) => {
@@ -578,3 +679,51 @@ window.deleteAssignment = async (assignId) => {
     showToast("Assignment deleted", "error");
     await loadAllData();
 };
+
+// ===== Floating Quick-Notes / Sticky Pad =====
+const notesFabBtn = document.getElementById("notesFabBtn");
+const notesPanel = document.getElementById("notesPanel");
+const closeNotesBtn = document.getElementById("closeNotesBtn");
+const quickNotesInput = document.getElementById("quickNotesInput");
+const clearNotesBtn = document.getElementById("clearNotesBtn");
+const notesStatus = document.getElementById("notesStatus");
+
+const NOTES_STORAGE_KEY = "ituNexusQuickNotes";
+
+if (quickNotesInput) {
+    quickNotesInput.value = localStorage.getItem(NOTES_STORAGE_KEY) || "";
+
+    let saveTimer;
+    quickNotesInput.addEventListener("input", () => {
+        if (notesStatus) notesStatus.textContent = "Saving...";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            localStorage.setItem(NOTES_STORAGE_KEY, quickNotesInput.value);
+            if (notesStatus) notesStatus.textContent = "Auto-saved ✓";
+        }, 300);
+    });
+}
+
+if (notesFabBtn && notesPanel) {
+    notesFabBtn.addEventListener("click", () => {
+        notesPanel.classList.toggle("open");
+    });
+}
+
+if (closeNotesBtn && notesPanel) {
+    closeNotesBtn.addEventListener("click", () => {
+        notesPanel.classList.remove("open");
+    });
+}
+
+if (clearNotesBtn && quickNotesInput) {
+    clearNotesBtn.addEventListener("click", () => {
+        if (!quickNotesInput.value.trim()) return;
+        if (confirm("Clear all quick notes?")) {
+            quickNotesInput.value = "";
+            localStorage.removeItem(NOTES_STORAGE_KEY);
+            if (notesStatus) notesStatus.textContent = "Cleared";
+            showToast("Quick notes cleared");
+        }
+    });
+}
