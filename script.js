@@ -161,6 +161,19 @@ onAuthStateChanged(auth, async (user) => {
                 <h3>No Assignments Yet</h3>
                 <p>Log in to view and track your assignments.</p>
             </div>`;
+        const gpaBody = document.getElementById("gpa-courses-body");
+        if (gpaBody) {
+            gpaBody.innerHTML = `
+                <tr>
+                    <td colspan="5" style="text-align:center; padding: 24px; color: var(--text-muted);">
+                        Log in via <strong>Student Portal</strong> to load your courses into the GPA calculator.
+                    </td>
+                </tr>`;
+        }
+        const gpaVal = document.getElementById("live-gpa-value");
+        const gpaCredits = document.getElementById("live-gpa-credits");
+        if (gpaVal) gpaVal.textContent = "0.00";
+        if (gpaCredits) gpaCredits.textContent = "0 Credit Hours";
     }
 });
 
@@ -176,6 +189,7 @@ async function loadAllData() {
     renderCourses();
     renderAssignments();
     populateCourseDropdown();
+    renderGpaCalculator(cachedCourses);
 }
 
 function updateStats() {
@@ -286,6 +300,126 @@ function renderAssignments() {
 function populateCourseDropdown() {
     const sel = document.getElementById("assignCourse");
     sel.innerHTML = cachedCourses.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join("");
+}
+
+// ===== Live GPA Calculator =====
+const GRADE_POINTS = {
+    "A": 4.0,
+    "A-": 3.67,
+    "B+": 3.33,
+    "B": 3.0,
+    "B-": 2.67,
+    "C+": 2.33,
+    "C": 2.0,
+    "C-": 1.67,
+    "D+": 1.33,
+    "D": 1.0,
+    "F": 0.0
+};
+
+function getSavedGpaPrefs() {
+    try {
+        return JSON.parse(localStorage.getItem("ituNexusGpaPrefs") || "{}");
+    } catch {
+        return {};
+    }
+}
+
+function saveGpaPref(courseId, field, value) {
+    const prefs = getSavedGpaPrefs();
+    if (!prefs[courseId]) prefs[courseId] = { credits: 3, grade: "A" };
+    prefs[courseId][field] = value;
+    localStorage.setItem("ituNexusGpaPrefs", JSON.stringify(prefs));
+}
+
+function calculateLiveGPA() {
+    const rows = document.querySelectorAll("#gpa-courses-body tr[data-course-id]");
+    let totalPoints = 0;
+    let totalCredits = 0;
+
+    rows.forEach((row) => {
+        const credits = parseFloat(row.querySelector(".gpa-credit-select").value) || 0;
+        const grade = row.querySelector(".gpa-grade-select").value;
+        const points = GRADE_POINTS[grade] ?? 0;
+        const weighted = credits * points;
+
+        row.querySelector(".gpa-points-cell").textContent = weighted.toFixed(2);
+        totalPoints += weighted;
+        totalCredits += credits;
+    });
+
+    const gpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
+    const gpaEl = document.getElementById("live-gpa-value");
+    const creditsEl = document.getElementById("live-gpa-credits");
+
+    if (gpaEl) gpaEl.textContent = gpa.toFixed(2);
+    if (creditsEl) creditsEl.textContent = `${totalCredits} Credit Hours`;
+}
+
+function renderGpaCalculator(coursesList = []) {
+    const tbody = document.getElementById("gpa-courses-body");
+    if (!tbody) return;
+
+    if (!coursesList.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align:center; padding: 24px; color: var(--text-muted);">
+                    No courses found. Add a course above to calculate your GPA!
+                </td>
+            </tr>`;
+        const gpaEl = document.getElementById("live-gpa-value");
+        const creditsEl = document.getElementById("live-gpa-credits");
+        if (gpaEl) gpaEl.textContent = "0.00";
+        if (creditsEl) creditsEl.textContent = "0 Credit Hours";
+        return;
+    }
+
+    const prefs = getSavedGpaPrefs();
+
+    tbody.innerHTML = coursesList
+        .map((course) => {
+            const id = course.id || course.code;
+            const saved = prefs[id] || { credits: 3, grade: "A" };
+            const gradeOptions = Object.keys(GRADE_POINTS)
+                .map(
+                    (g) =>
+                        `<option value="${g}" ${saved.grade === g ? "selected" : ""}>${g} (${GRADE_POINTS[g].toFixed(2)})</option>`
+                )
+                .join("");
+
+            const creditOptions = [1, 2, 3, 4]
+                .map(
+                    (c) =>
+                        `<option value="${c}" ${Number(saved.credits) === c ? "selected" : ""}>${c} CH</option>`
+                )
+                .join("");
+
+            return `
+                <tr data-course-id="${id}">
+                    <td><span class="badge">${course.code || "N/A"}</span></td>
+                    <td>${course.name || "Untitled Course"}</td>
+                    <td>
+                        <select class="gpa-select gpa-credit-select">${creditOptions}</select>
+                    </td>
+                    <td>
+                        <select class="gpa-select gpa-grade-select">${gradeOptions}</select>
+                    </td>
+                    <td class="gpa-points-cell">0.00</td>
+                </tr>`;
+        })
+        .join("");
+
+    tbody.querySelectorAll(".gpa-select").forEach((select) => {
+        select.addEventListener("change", (e) => {
+            const row = e.target.closest("tr");
+            const courseId = row.dataset.courseId;
+            const field = e.target.classList.contains("gpa-credit-select") ? "credits" : "grade";
+            saveGpaPref(courseId, field, e.target.value);
+            calculateLiveGPA();
+        });
+    });
+
+    calculateLiveGPA();
 }
 
 // Open Add Course Modal (Fresh)

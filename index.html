@@ -35,7 +35,8 @@
         body.dark-mode .lms-card,
         body.dark-mode .stat-card,
         body.dark-mode .modal-box,
-        body.dark-mode .empty-card {
+        body.dark-mode .empty-card,
+        body.dark-mode .gpa-table-wrapper {
             background: var(--bg-surface);
             border-color: var(--border-color);
             color: var(--text-main);
@@ -50,7 +51,8 @@
         body.dark-mode .form-group input,
         body.dark-mode .form-group textarea,
         body.dark-mode .form-group select,
-        body.dark-mode .search-input {
+        body.dark-mode .search-input,
+        body.dark-mode .gpa-select {
             background: #121324;
             color: #f1f2f9;
             border-color: var(--border-color);
@@ -147,6 +149,73 @@
         .badge.soon { background: #ffe8cc; color: #d9480f; }
         .card-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
 
+        /* Live GPA Calculator */
+        .gpa-summary-card {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: #ffffff;
+            padding: 16px 26px;
+            border-radius: 14px;
+            text-align: center;
+            min-width: 170px;
+            box-shadow: 0 8px 24px rgba(108, 92, 231, 0.28);
+        }
+        .gpa-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            font-weight: 700;
+            opacity: 0.9;
+        }
+        .gpa-value {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.15;
+            margin: 4px 0;
+        }
+        .gpa-credits {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        .gpa-table-wrapper {
+            overflow-x: auto;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+        }
+        .gpa-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+        .gpa-table th,
+        .gpa-table td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        .gpa-table th {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+        .gpa-table tbody tr:last-child td { border-bottom: none; }
+        .gpa-select {
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .gpa-points-cell {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
         /* Modals */
         .modal-overlay {
             position: fixed; inset: 0; background: rgba(20, 21, 45, 0.65);
@@ -206,6 +275,7 @@
             <a href="#home">Home</a>
             <a href="#courses">Courses</a>
             <a href="#assignments">Assignments</a>
+            <a href="#gpa">GPA</a>
         </nav>
 
         <div class="nav-right">
@@ -304,6 +374,43 @@
                     <h3>No Assignments Yet</h3>
                     <p>Your upcoming academic tasks will be displayed here once you log in.</p>
                 </div>
+            </div>
+        </section>
+
+        <!-- LIVE GPA CALCULATOR -->
+        <section class="section" id="gpa">
+            <div class="section-header-row">
+                <div>
+                    <p class="section-label">ACADEMIC TRACKER</p>
+                    <h2>Live GPA Calculator</h2>
+                    <p class="section-description">Automatically synced with your enrolled courses. Adjust credit hours and expected grades to project your semester GPA.</p>
+                </div>
+                <div class="gpa-summary-card">
+                    <div class="gpa-label">Projected SGPA</div>
+                    <div class="gpa-value" id="live-gpa-value">0.00</div>
+                    <div class="gpa-credits" id="live-gpa-credits">0 Credit Hours</div>
+                </div>
+            </div>
+
+            <div class="gpa-table-wrapper">
+                <table class="gpa-table">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Title</th>
+                            <th>Credit Hours</th>
+                            <th>Expected Grade</th>
+                            <th>Grade Points</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gpa-courses-body">
+                        <tr>
+                            <td colspan="5" style="text-align:center; padding: 24px; color: var(--text-muted);">
+                                Log in via <strong>Student Portal</strong> to load your courses into the GPA calculator.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
     </main>
