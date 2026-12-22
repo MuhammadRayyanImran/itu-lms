@@ -23,6 +23,7 @@ const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const mobileMenuBtn = document.getElementById("mobileMenuBtn");
 const portalBtn = document.getElementById("portalBtn");
 const portalBtnText = document.getElementById("portalBtnText");
+const topAuthBtn = document.getElementById("topAuthBtn");
 const syncStatusText = document.getElementById("syncStatusText");
 const userAvatar = document.getElementById("userAvatar");
 const userName = document.getElementById("userName");
@@ -35,8 +36,6 @@ const themeToggleBtnMobile = document.getElementById("themeToggleBtnMobile");
 // Helper: Check if deadline has passed
 function isDeadlinePassed(dateStr) {
     if (!dateStr) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const due = new Date(dateStr + "T23:59:59");
     return new Date() > due;
 }
@@ -71,7 +70,7 @@ if (themeToggleBtnMobile) {
     themeToggleBtnMobile.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark-mode")));
 }
 
-// Mobile Sidebar Drawer
+// Collapsible Sidebar Drawer
 function toggleSidebar(force) {
     const open = typeof force === "boolean" ? force : !sidebar.classList.contains("open");
     sidebar.classList.toggle("open", open);
@@ -136,7 +135,6 @@ window.openCourseDrawer = (courseId) => {
         <p style="font-size:14px; line-height:1.6; color:var(--text-main); margin-bottom:20px;">${c.description}</p>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <h3 style="font-size:14px;">Course Assignments (${tasks.length})</h3>
-            <button class="btn-outline-sm" onclick="window.addTaskForCourse('${c.id}')">+ Add task</button>
         </div>
         ${tasks.length === 0
             ? `<p style="font-size:13px; color:var(--text-muted); padding:12px 0;">No assignments linked to this course yet.</p>`
@@ -170,13 +168,8 @@ window.openCourseDrawer = (courseId) => {
     drawerOverlay.classList.add("active");
 };
 
-window.addTaskForCourse = (courseId) => {
-    closeCourseDrawer();
-    openNewAssignmentModal(courseId);
-};
-
-// Portal Sign In / Out
-portalBtn.addEventListener("click", async () => {
+// Shared Auth Button Handler
+async function handleAuthButtonClick() {
     if (currentUser) {
         if (confirm(`Signed in as ${currentUser.email}\nSign out now?`)) {
             await signOut(auth);
@@ -185,7 +178,9 @@ portalBtn.addEventListener("click", async () => {
     } else {
         openModal("authModal");
     }
-});
+}
+portalBtn.addEventListener("click", handleAuthButtonClick);
+if (topAuthBtn) topAuthBtn.addEventListener("click", handleAuthButtonClick);
 
 // Switch Login / Register
 const authSwitchLink = document.getElementById("authSwitchLink");
@@ -202,7 +197,7 @@ authSwitchLink.addEventListener("click", () => {
     if (forgotPasswordLink) forgotPasswordLink.style.display = isRegisterMode ? "none" : "inline";
 });
 
-// Forgot Password
+// Forgot Password (English)
 if (forgotPasswordLink) {
     forgotPasswordLink.addEventListener("click", async () => {
         const email = document.getElementById("authEmail").value.trim();
@@ -211,7 +206,7 @@ if (forgotPasswordLink) {
         errEl.textContent = "";
 
         if (!email) {
-            errEl.textContent = "Pehle apna email address upar box mein likho.";
+            errEl.textContent = "Please enter your email address above first.";
             document.getElementById("authEmail").focus();
             return;
         }
@@ -219,7 +214,7 @@ if (forgotPasswordLink) {
         try {
             await sendPasswordResetEmail(auth, email);
             errEl.style.color = "var(--green)";
-            errEl.textContent = "Password reset link bhej diya gaya hai! Inbox aur Spam check karo.";
+            errEl.textContent = "Password reset link sent! Please check your inbox and spam folder.";
             showToast("Reset email sent!");
         } catch (err) {
             errEl.textContent = err.message.replace("Firebase: ", "");
@@ -272,7 +267,7 @@ document.querySelectorAll(".pill").forEach(pill => {
     });
 });
 
-// Auth State
+// Auth State (Auto-prompt Sign In if logged out)
 onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     if (user) {
@@ -281,15 +276,18 @@ onAuthStateChanged(auth, async (user) => {
         userName.textContent = shortName;
         userSub.textContent = "AI-26 • ITU";
         portalBtnText.textContent = "↪ Sign out";
+        if (topAuthBtn) topAuthBtn.textContent = "Sign out";
         syncStatusText.textContent = "Firestore synced";
         courseControls.style.display = "flex";
         assignmentControls.style.display = "flex";
+        closeModal("authModal");
         await loadAllData();
     } else {
         userAvatar.textContent = "ST";
         userName.textContent = "Guest Student";
         userSub.textContent = "Not signed in";
         portalBtnText.textContent = "↪ Sign in";
+        if (topAuthBtn) topAuthBtn.textContent = "Sign in";
         syncStatusText.textContent = "Sign in to sync";
         courseControls.style.display = "none";
         assignmentControls.style.display = "none";
@@ -297,13 +295,14 @@ onAuthStateChanged(auth, async (user) => {
         cachedAssignments = [];
         updateStats();
         renderSignedOutStates();
+        openModal("authModal");
     }
 });
 
 function renderSignedOutStates() {
-    document.getElementById("dashboardCoursesGrid").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in to load your workspace</h3><p>Click <strong>Sign in</strong> in the sidebar to sync your ITU courses from Firestore.</p></div>`;
+    document.getElementById("dashboardCoursesGrid").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in to load your workspace</h3><p>Click <strong>Sign in</strong> in the top bar to sync your ITU courses from Firestore.</p></div>`;
     document.getElementById("upcomingDeadlinesList").innerHTML = `<div class="empty-mini">Sign in to view upcoming deadlines.</div>`;
-    document.getElementById("coursesContainer").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in Required</h3><p>Click <strong>Sign in</strong> to view and manage courses.</p></div>`;
+    document.getElementById("coursesContainer").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in Required</h3><p>Click <strong>Sign in</strong> in the top bar to view and manage courses.</p></div>`;
     document.getElementById("assignmentsContainer").innerHTML = `<div class="empty-card"><span>📝</span><h3>No Assignments Yet</h3><p>Sign in to view and submit assignments.</p></div>`;
 }
 
@@ -319,7 +318,6 @@ async function loadAllData() {
     renderDashboard();
     renderCourses();
     renderAssignments();
-    populateCourseDropdown();
     renderGpaCalculator(cachedCourses);
     renderAttendance(cachedCourses);
 }
@@ -373,7 +371,7 @@ function renderDashboard() {
 
     const listEl = document.getElementById("upcomingDeadlinesList");
     if (!cachedAssignments.length) {
-        listEl.innerHTML = `<div class="empty-mini">No deadlines yet. Click <strong>+ New task</strong> to add one.</div>`;
+        listEl.innerHTML = `<div class="empty-mini">No upcoming deadlines posted yet.</div>`;
     } else {
         const sorted = [...cachedAssignments].sort((a, b) => {
             const aDone = Boolean(getUserSubmission(a));
@@ -436,7 +434,7 @@ function renderCourses() {
     }).join("")}</div>`;
 }
 
-// ===== GCR-Style Assignments View (NO Mark Done / Edit / Delete) =====
+// ===== GCR-Style Assignments View =====
 function renderAssignments() {
     let list = [...cachedAssignments].sort((a, b) => (a.deadline || "").localeCompare(b.deadline || ""));
     list = list.filter(a => {
@@ -493,13 +491,7 @@ function renderAssignments() {
     }).join("")}</div>`;
 }
 
-function populateCourseDropdown() {
-    document.getElementById("assignCourse").innerHTML = cachedCourses
-        .map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`)
-        .join("");
-}
-
-// ===== Add/Edit Openers =====
+// ===== Add/Edit Course Modal =====
 function openNewCourseModal() {
     if (!currentUser) { openModal("authModal"); return; }
     document.getElementById("editCourseId").value = "";
@@ -508,23 +500,9 @@ function openNewCourseModal() {
     document.getElementById("courseForm").reset();
     openModal("courseModal");
 }
-function openNewAssignmentModal(preselectCourseId = "") {
-    if (!currentUser) { openModal("authModal"); return; }
-    if (!cachedCourses.length) { showToast("Add a course first!", "error"); return; }
-    document.getElementById("editAssignId").value = "";
-    document.getElementById("assignModalTitle").textContent = "New Task";
-    document.getElementById("assignSubmitBtn").textContent = "Post Assignment";
-    document.getElementById("assignmentForm").reset();
-    document.getElementById("currentFileLabel").textContent = "";
-    populateCourseDropdown();
-    if (preselectCourseId) document.getElementById("assignCourse").value = preselectCourseId;
-    openModal("assignmentModal");
-}
 
 document.getElementById("dashAddCourseBtn").addEventListener("click", openNewCourseModal);
 document.getElementById("openAddCourseBtn").addEventListener("click", openNewCourseModal);
-document.getElementById("dashAddTaskBtn").addEventListener("click", () => openNewAssignmentModal());
-document.getElementById("openAddAssignmentBtn").addEventListener("click", () => openNewAssignmentModal());
 
 // Course Save
 document.getElementById("courseForm").addEventListener("submit", async (e) => {
@@ -558,38 +536,6 @@ function readFileAsDataURL(file) {
         reader.readAsDataURL(file);
     });
 }
-
-// Assignment Post Save
-document.getElementById("assignmentForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const file = document.getElementById("assignFile").files[0];
-
-    const payload = {
-        courseId: document.getElementById("assignCourse").value,
-        title: document.getElementById("assignTitle").value.trim(),
-        description: document.getElementById("assignDesc").value.trim(),
-        deadline: document.getElementById("assignDeadline").value
-    };
-
-    if (file) {
-        if (file.size > 700 * 1024) {
-            showToast("File must be under 700KB (Firestore limit).", "error");
-            return;
-        }
-        payload.fileName = file.name;
-        payload.fileType = file.type || "application/octet-stream";
-        payload.fileData = await readFileAsDataURL(file);
-    }
-
-    await addDoc(collection(db, "assignments"), {
-        ...payload,
-        submissions: {},
-        createdAt: serverTimestamp()
-    });
-    showToast("Assignment posted!");
-    closeModal("assignmentModal");
-    await loadAllData();
-});
 
 // ===== GCR Submit & Unsubmit Handlers =====
 window.openSubmitModal = (id) => {
@@ -755,7 +701,7 @@ function renderGpaCalculator(coursesList = []) {
     calculateLiveGPA();
 }
 
-// ===== Smart Attendance Tracker (Read-Only Student View from Firestore) =====
+// ===== Smart Attendance =====
 function getAllowedAbsences(courseId) {
     const prefs = getSavedGpaPrefs();
     const credits = Number(prefs[courseId]?.credits ?? 3);
@@ -767,12 +713,12 @@ async function renderAttendance(coursesList = cachedCourses) {
     if (!container) return;
 
     if (!currentUser) {
-        container.innerHTML = `<div class="empty-card"><span>📅</span><h3>Attendance Not Loaded</h3><p>Sign in to view attendance marked by your instructors.</p></div>`;
+        container.innerHTML = `<div class="empty-card"><span>📅</span><h3>Attendance Not Loaded</h3><p>Sign in to view your attendance.</p></div>`;
         return;
     }
 
     if (!coursesList.length) {
-        container.innerHTML = `<div class="empty-card"><span>📅</span><h3>No Courses Found</h3><p>Enrolled courses will appear here with instructor-marked attendance.</p></div>`;
+        container.innerHTML = `<div class="empty-card"><span>📅</span><h3>No Courses Found</h3><p>Enrolled courses will appear here.</p></div>`;
         return;
     }
 
@@ -830,33 +776,6 @@ async function renderAttendance(coursesList = cachedCourses) {
                 <span>Allowed: <strong>${maxAllowed}</strong></span>
             </div>
             <div class="att-status ${cls}">${statusText}</div>
-            <p style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Updated by instructor only (Read-only view)</p>
         </div>`;
     }).join("")}</div>`;
 }
-
-// ===== Floating Quick-Notes =====
-const notesPanel = document.getElementById("notesPanel");
-const quickNotesInput = document.getElementById("quickNotesInput");
-const notesStatus = document.getElementById("notesStatus");
-const NOTES_KEY = "ituNexusQuickNotes";
-
-quickNotesInput.value = localStorage.getItem(NOTES_KEY) || "";
-let noteTimer;
-quickNotesInput.addEventListener("input", () => {
-    notesStatus.textContent = "Saving...";
-    clearTimeout(noteTimer);
-    noteTimer = setTimeout(() => {
-        localStorage.setItem(NOTES_KEY, quickNotesInput.value);
-        notesStatus.textContent = "Auto-saved ✓";
-    }, 300);
-});
-document.getElementById("notesFabBtn").addEventListener("click", () => notesPanel.classList.toggle("open"));
-document.getElementById("closeNotesBtn").addEventListener("click", () => notesPanel.classList.remove("open"));
-document.getElementById("clearNotesBtn").addEventListener("click", () => {
-    if (quickNotesInput.value.trim() && confirm("Clear all quick notes?")) {
-        quickNotesInput.value = "";
-        localStorage.removeItem(NOTES_KEY);
-        notesStatus.textContent = "Cleared";
-    }
-});

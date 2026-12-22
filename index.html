@@ -11,20 +11,23 @@
 <body>
 
     <div class="app-shell">
-        <!-- Mobile Top Bar -->
+        <!-- Top Glass Bar (Desktop + Mobile) -->
         <header class="mobile-header">
             <button class="icon-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
             <div class="brand-inline">
                 <span class="brand-badge">N</span>
                 <strong>ITU Nexus</strong>
             </div>
-            <button class="icon-btn" id="themeToggleBtnMobile" title="Toggle Dark Mode">🌙</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button class="btn-primary" id="topAuthBtn" style="padding:7px 14px; font-size:12.5px;">Sign in</button>
+                <button class="icon-btn" id="themeToggleBtnMobile" title="Toggle Dark Mode">🌙</button>
+            </div>
         </header>
 
-        <!-- Sidebar Backdrop (Mobile) -->
+        <!-- Sidebar Backdrop -->
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-        <!-- Left Navigation Drawer -->
+        <!-- Collapsible Navigation Drawer -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <span class="brand-badge">N</span>
@@ -133,7 +136,7 @@
                             <div class="empty-card">
                                 <span>📚</span>
                                 <h3>Sign in to view your courses</h3>
-                                <p>Click <strong>Sign in</strong> in the sidebar to sync with Firestore.</p>
+                                <p>Click <strong>Sign in</strong> in the top bar to sync with Firestore.</p>
                             </div>
                         </div>
                     </div>
@@ -141,7 +144,6 @@
                     <div class="workspace-right">
                         <div class="panel-header">
                             <h2>Upcoming deadlines</h2>
-                            <button class="btn-outline-sm" id="dashAddTaskBtn">+ New task</button>
                         </div>
                         <div class="deadlines-card" id="upcomingDeadlinesList">
                             <div class="empty-mini">
@@ -171,7 +173,7 @@
                     <div class="empty-card">
                         <span>🔒</span>
                         <h3>Sign in Required</h3>
-                        <p>Click <strong>Sign in</strong> in the left sidebar to manage courses.</p>
+                        <p>Click <strong>Sign in</strong> in the top bar to manage courses.</p>
                     </div>
                 </div>
             </section>
@@ -184,7 +186,6 @@
                         <h1>Assignments</h1>
                         <p class="subtitle">Upload your work to Submit. You can Unsubmit anytime before the deadline.</p>
                     </div>
-                    <button class="btn-primary" id="openAddAssignmentBtn">+ New task</button>
                 </div>
 
                 <div class="controls-row" id="assignmentControls" style="display:none;">
@@ -241,13 +242,12 @@
                 </div>
             </section>
 
-            <!-- ===== ATTENDANCE TRACKER VIEW ===== -->
+            <!-- ===== ATTENDANCE VIEW ===== -->
             <section class="page-view" id="attendance">
                 <div class="workspace-header">
                     <div>
                         <p class="eyebrow">ITU CREDIT-HOUR RULE</p>
-                        <h1>Attendance Tracker</h1>
-                        <p class="subtitle">Read-only view updated by instructors. 3/4 CH = 7 absences allowed, 1/2 CH = 3 absences allowed.</p>
+                        <h1>Attendance</h1>
                     </div>
                 </div>
 
@@ -255,7 +255,7 @@
                     <div class="empty-card">
                         <span>📅</span>
                         <h3>Attendance Not Loaded</h3>
-                        <p>Sign in to view instructor-marked attendance.</p>
+                        <p>Sign in to view your attendance.</p>
                     </div>
                 </div>
             </section>
@@ -280,21 +280,6 @@
 
     <!-- Toast Notifications -->
     <div class="toast-container" id="toastContainer"></div>
-
-    <!-- Floating Quick-Notes Button & Panel -->
-    <button class="notes-fab" id="notesFabBtn" title="Quick Notes">📝 Notes</button>
-
-    <div class="notes-panel" id="notesPanel">
-        <div class="notes-header">
-            <span>📝 Quick Notes</span>
-            <button id="closeNotesBtn" title="Close">&times;</button>
-        </div>
-        <textarea class="notes-textarea" id="quickNotesInput" placeholder="Write rough notes, exam reminders, or formulas here... (Auto-saved)"></textarea>
-        <div class="notes-footer">
-            <span id="notesStatus">Auto-saved</span>
-            <button class="notes-clear-btn" id="clearNotesBtn">Clear</button>
-        </div>
-    </div>
 
     <!-- AUTH MODAL (Login / Register / Forgot Password) -->
     <div class="modal-overlay" id="authModal">
@@ -356,39 +341,6 @@
                     <textarea id="courseDesc" rows="3" required placeholder="Brief course description..."></textarea>
                 </div>
                 <button type="submit" class="btn-primary" style="width:100%;" id="courseSubmitBtn">Save Course</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- ADD NEW ASSIGNMENT MODAL -->
-    <div class="modal-overlay" id="assignmentModal">
-        <div class="modal-box">
-            <button class="modal-close" data-close="assignmentModal">&times;</button>
-            <h2 id="assignModalTitle">New Task</h2>
-            <form id="assignmentForm" style="margin-top:14px;">
-                <input type="hidden" id="editAssignId">
-                <div class="form-group">
-                    <label>Select Course</label>
-                    <select id="assignCourse" required></select>
-                </div>
-                <div class="form-group">
-                    <label>Task Title</label>
-                    <input type="text" id="assignTitle" required placeholder="e.g. Lab 14: ITU LMS Deployment">
-                </div>
-                <div class="form-group">
-                    <label>Description</label>
-                    <textarea id="assignDesc" rows="3" required placeholder="Instructions or submission notes..."></textarea>
-                </div>
-                <div class="form-group">
-                    <label>Deadline</label>
-                    <input type="date" id="assignDeadline" required>
-                </div>
-                <div class="form-group">
-                    <label>Attach Reference File (Optional — max 700KB)</label>
-                    <input type="file" id="assignFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.doc,.docx">
-                    <small id="currentFileLabel" style="display:block; margin-top:4px; font-size:12px; color:var(--text-muted);"></small>
-                </div>
-                <button type="submit" class="btn-primary" style="width:100%;" id="assignSubmitBtn">Post Assignment</button>
             </form>
         </div>
     </div>
