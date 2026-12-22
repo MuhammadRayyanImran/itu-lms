@@ -4,22 +4,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ITU Nexus | Fall 2026 Workspace</title>
+    <title>ITU Portal | Fall 2026</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <div class="app-shell">
+    <!-- ===== STRICT AUTH GATE (Visible ONLY when logged out) ===== -->
+    <div class="auth-gate" id="authGate">
+        <div class="auth-gate-card">
+            <div class="auth-gate-brand">
+                <span class="brand-badge">ITU</span>
+                <div>
+                    <h2>ITU Portal</h2>
+                    <small>FALL 2026 • STUDENT WORKSPACE</small>
+                </div>
+            </div>
+            <h1 id="authTitle">Sign in to ITU Portal</h1>
+            <p class="auth-gate-sub">Enter your university email and password to access your courses, assignments, GPA, and attendance.</p>
+
+            <form id="authForm">
+                <div class="form-group" id="nameGroup" style="display:none;">
+                    <label>Full Name</label>
+                    <input type="text" id="authName" placeholder="e.g. Muhammad Rayyan">
+                </div>
+                <div class="form-group">
+                    <label>University Email</label>
+                    <input type="email" id="authEmail" required placeholder="student@itu.edu.pk">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="Min 6 characters">
+                </div>
+                <div style="text-align:right; margin:-6px 0 14px;">
+                    <a id="forgotPasswordLink" style="font-size:12.5px; color:var(--accent); font-weight:600; cursor:pointer; text-decoration:none;">Forgot password?</a>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%; padding:12px;" id="authSubmitBtn">Sign In</button>
+                <p class="status-msg" id="authError"></p>
+            </form>
+
+            <div class="auth-switch">
+                <span id="authSwitchText">New here?</span>
+                <a id="authSwitchLink">Create an account</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PROTECTED APP SHELL (Hidden until authenticated) ===== -->
+    <div class="app-shell" id="appShell" style="display:none;">
         <!-- Top Glass Bar (Desktop + Mobile) -->
         <header class="mobile-header">
             <button class="icon-btn" id="mobileMenuBtn" aria-label="Open menu">☰</button>
             <div class="brand-inline">
-                <span class="brand-badge">N</span>
-                <strong>ITU Nexus</strong>
+                <span class="brand-badge">ITU</span>
+                <strong>ITU Portal</strong>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-                <button class="btn-primary" id="topAuthBtn" style="padding:7px 14px; font-size:12.5px;">Sign in</button>
+                <button class="btn-outline-sm" id="topAuthBtn">Sign out</button>
                 <button class="icon-btn" id="themeToggleBtnMobile" title="Toggle Dark Mode">🌙</button>
             </div>
         </header>
@@ -30,9 +71,9 @@
         <!-- Collapsible Navigation Drawer -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
-                <span class="brand-badge">N</span>
+                <span class="brand-badge">ITU</span>
                 <div>
-                    <h2>ITU Nexus</h2>
+                    <h2>ITU Portal</h2>
                     <small>FALL 2026</small>
                 </div>
             </div>
@@ -63,7 +104,7 @@
             <div class="sync-card">
                 <div class="sync-title">
                     <span class="sync-dot" id="syncDot"></span>
-                    <span id="syncStatusText">Firestore ready</span>
+                    <span id="syncStatusText">Firestore synced</span>
                 </div>
                 <p>Student-built CS150 Lab 14 project for ITU.</p>
             </div>
@@ -77,13 +118,13 @@
                 <div class="user-card" id="userCard">
                     <div class="user-avatar" id="userAvatar">ST</div>
                     <div class="user-meta">
-                        <strong id="userName">Guest Student</strong>
+                        <strong id="userName">Student</strong>
                         <small id="userSub">AI-26 • ITU</small>
                     </div>
                 </div>
 
                 <button class="signout-btn" id="portalBtn">
-                    <span id="portalBtnText">↪ Sign in</span>
+                    <span id="portalBtnText">↪ Sign out</span>
                 </button>
             </div>
         </aside>
@@ -97,7 +138,7 @@
                     <div>
                         <p class="eyebrow">INFORMATION TECHNOLOGY UNIVERSITY • DEPT. OF CS & AI</p>
                         <h1>Fall 2026 Workspace</h1>
-                        <p class="subtitle">Track your enrolled ITU courses, monitor upcoming deadlines, and submit assignments like GCR.</p>
+                        <p class="subtitle">Track your enrolled ITU courses, monitor upcoming deadlines, and submit assignments.</p>
                     </div>
                     <button class="btn-primary" id="dashAddCourseBtn">+ Add course</button>
                 </div>
@@ -132,24 +173,14 @@
                             <h2>Active courses</h2>
                             <span class="panel-meta">Semester • Fall 2026</span>
                         </div>
-                        <div id="dashboardCoursesGrid" class="active-courses-grid">
-                            <div class="empty-card">
-                                <span>📚</span>
-                                <h3>Sign in to view your courses</h3>
-                                <p>Click <strong>Sign in</strong> in the top bar to sync with Firestore.</p>
-                            </div>
-                        </div>
+                        <div id="dashboardCoursesGrid" class="active-courses-grid"></div>
                     </div>
 
                     <div class="workspace-right">
                         <div class="panel-header">
                             <h2>Upcoming deadlines</h2>
                         </div>
-                        <div class="deadlines-card" id="upcomingDeadlinesList">
-                            <div class="empty-mini">
-                                No upcoming tasks yet. Sign in to load deadlines.
-                            </div>
-                        </div>
+                        <div class="deadlines-card" id="upcomingDeadlinesList"></div>
                     </div>
                 </div>
             </section>
@@ -165,17 +196,11 @@
                     <button class="btn-primary" id="openAddCourseBtn">+ Add course</button>
                 </div>
 
-                <div class="controls-row" id="courseControls" style="display:none;">
+                <div class="controls-row" id="courseControls">
                     <input type="text" class="search-input" id="courseSearch" placeholder="🔍 Search by course name, code, or instructor...">
                 </div>
 
-                <div id="coursesContainer">
-                    <div class="empty-card">
-                        <span>🔒</span>
-                        <h3>Sign in Required</h3>
-                        <p>Click <strong>Sign in</strong> in the top bar to manage courses.</p>
-                    </div>
-                </div>
+                <div id="coursesContainer"></div>
             </section>
 
             <!-- ===== ASSIGNMENTS VIEW (GCR Style) ===== -->
@@ -188,7 +213,7 @@
                     </div>
                 </div>
 
-                <div class="controls-row" id="assignmentControls" style="display:none;">
+                <div class="controls-row" id="assignmentControls">
                     <div class="filter-pills">
                         <button class="pill active" data-filter="all">All</button>
                         <button class="pill" data-filter="pending">Assigned</button>
@@ -196,13 +221,7 @@
                     </div>
                 </div>
 
-                <div id="assignmentsContainer">
-                    <div class="empty-card">
-                        <span>📝</span>
-                        <h3>No Assignments Yet</h3>
-                        <p>Sign in to view and submit your assignments.</p>
-                    </div>
-                </div>
+                <div id="assignmentsContainer"></div>
             </section>
 
             <!-- ===== GPA CALCULATOR VIEW ===== -->
@@ -231,13 +250,7 @@
                                 <th>Grade Points</th>
                             </tr>
                         </thead>
-                        <tbody id="gpa-courses-body">
-                            <tr>
-                                <td colspan="5" style="text-align:center; padding: 28px; color: var(--text-muted);">
-                                    Sign in to load your courses into the GPA calculator.
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="gpa-courses-body"></tbody>
                     </table>
                 </div>
             </section>
@@ -251,13 +264,7 @@
                     </div>
                 </div>
 
-                <div id="attendanceContainer">
-                    <div class="empty-card">
-                        <span>📅</span>
-                        <h3>Attendance Not Loaded</h3>
-                        <p>Sign in to view your attendance.</p>
-                    </div>
-                </div>
+                <div id="attendanceContainer"></div>
             </section>
 
         </main>
@@ -280,38 +287,6 @@
 
     <!-- Toast Notifications -->
     <div class="toast-container" id="toastContainer"></div>
-
-    <!-- AUTH MODAL (Login / Register / Forgot Password) -->
-    <div class="modal-overlay" id="authModal">
-        <div class="modal-box">
-            <button class="modal-close" data-close="authModal">&times;</button>
-            <h2 id="authTitle">Sign in to ITU Nexus</h2>
-            <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Use your university email and password.</p>
-            <form id="authForm">
-                <div class="form-group" id="nameGroup" style="display:none;">
-                    <label>Full Name</label>
-                    <input type="text" id="authName" placeholder="e.g. Muhammad Rayyan">
-                </div>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="authEmail" required placeholder="student@itu.edu.pk">
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="authPassword" required minlength="6" placeholder="Min 6 characters">
-                </div>
-                <div style="text-align:right; margin:-6px 0 12px;">
-                    <a id="forgotPasswordLink" style="font-size:12.5px; color:var(--accent); font-weight:600; cursor:pointer; text-decoration:none;">Forgot password?</a>
-                </div>
-                <button type="submit" class="btn-primary" style="width:100%;" id="authSubmitBtn">Sign In</button>
-                <p class="status-msg" id="authError"></p>
-            </form>
-            <div class="auth-switch">
-                <span id="authSwitchText">New here?</span>
-                <a id="authSwitchLink">Create an account</a>
-            </div>
-        </div>
-    </div>
 
     <!-- ADD / EDIT COURSE MODAL -->
     <div class="modal-overlay" id="courseModal">

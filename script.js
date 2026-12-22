@@ -4,49 +4,49 @@ import {
     signInWithEmailAndPassword,
     signOut,
     onAuthStateChanged,
-    sendPasswordResetEmail
+    sendPasswordResetEmail,
+    setPersistence,
+    inMemoryPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
     collection, addDoc, getDocs, doc, setDoc, deleteDoc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 let currentUser = null;
+let hasSignedInThisLoad = false;
 let isRegisterMode = false;
 let cachedCourses = [];
 let cachedAssignments = [];
 let currentFilter = "all";
 let courseSearchQuery = "";
 
+// Disable auto-login across refreshes — user MUST sign in every time
+setPersistence(auth, inMemoryPersistence).catch(console.error);
+
 // Elements
+const authGate = document.getElementById("authGate");
+const appShell = document.getElementById("appShell");
 const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const mobileMenuBtn = document.getElementById("mobileMenuBtn");
 const portalBtn = document.getElementById("portalBtn");
-const portalBtnText = document.getElementById("portalBtnText");
 const topAuthBtn = document.getElementById("topAuthBtn");
-const syncStatusText = document.getElementById("syncStatusText");
 const userAvatar = document.getElementById("userAvatar");
 const userName = document.getElementById("userName");
 const userSub = document.getElementById("userSub");
-const courseControls = document.getElementById("courseControls");
-const assignmentControls = document.getElementById("assignmentControls");
 const themeToggleBtn = document.getElementById("themeToggleBtn");
 const themeToggleBtnMobile = document.getElementById("themeToggleBtnMobile");
 
-// Helper: Check if deadline has passed
 function isDeadlinePassed(dateStr) {
     if (!dateStr) return false;
-    const due = new Date(dateStr + "T23:59:59");
-    return new Date() > due;
+    return new Date() > new Date(dateStr + "T23:59:59");
 }
 
-// Helper: Get current user's submission for an assignment
 function getUserSubmission(assignment) {
     if (!currentUser || !assignment.submissions) return null;
     return assignment.submissions[currentUser.uid] || null;
 }
 
-// Toast
 function showToast(message, type = "success") {
     const container = document.getElementById("toastContainer");
     const toast = document.createElement("div");
@@ -81,6 +81,7 @@ sidebarBackdrop.addEventListener("click", () => toggleSidebar(false));
 
 // Multi-Page View Switcher
 function switchPage(pageId) {
+    if (!currentUser) return;
     document.querySelectorAll(".page-view").forEach(s => s.classList.remove("active-view"));
     const target = document.getElementById(pageId);
     if (target) target.classList.add("active-view");
@@ -118,6 +119,7 @@ drawerOverlay.addEventListener("click", (e) => {
 });
 
 window.openCourseDrawer = (courseId) => {
+    if (!currentUser) return;
     const c = cachedCourses.find(x => x.id === courseId);
     if (!c) return;
     const tasks = cachedAssignments
@@ -168,19 +170,16 @@ window.openCourseDrawer = (courseId) => {
     drawerOverlay.classList.add("active");
 };
 
-// Shared Auth Button Handler
-async function handleAuthButtonClick() {
-    if (currentUser) {
-        if (confirm(`Signed in as ${currentUser.email}\nSign out now?`)) {
-            await signOut(auth);
-            showToast("Signed out");
-        }
-    } else {
-        openModal("authModal");
+// Sign Out
+async function handleSignOut() {
+    if (currentUser && confirm(`Signed in as ${currentUser.email}\nSign out now?`)) {
+        hasSignedInThisLoad = false;
+        await signOut(auth);
+        showToast("Signed out");
     }
 }
-portalBtn.addEventListener("click", handleAuthButtonClick);
-if (topAuthBtn) topAuthBtn.addEventListener("click", handleAuthButtonClick);
+portalBtn.addEventListener("click", handleSignOut);
+if (topAuthBtn) topAuthBtn.addEventListener("click", handleSignOut);
 
 // Switch Login / Register
 const authSwitchLink = document.getElementById("authSwitchLink");
@@ -188,7 +187,7 @@ const forgotPasswordLink = document.getElementById("forgotPasswordLink");
 
 authSwitchLink.addEventListener("click", () => {
     isRegisterMode = !isRegisterMode;
-    document.getElementById("authTitle").textContent = isRegisterMode ? "Create Account" : "Sign in to ITU Nexus";
+    document.getElementById("authTitle").textContent = isRegisterMode ? "Create ITU Portal Account" : "Sign in to ITU Portal";
     document.getElementById("authSubmitBtn").textContent = isRegisterMode ? "Register" : "Sign In";
     document.getElementById("nameGroup").style.display = isRegisterMode ? "block" : "none";
     document.getElementById("authSwitchText").textContent = isRegisterMode ? "Already have an account?" : "New here?";
@@ -222,7 +221,7 @@ if (forgotPasswordLink) {
     });
 }
 
-// Auth Submit
+// Auth Submit (Direct Unlock)
 document.getElementById("authForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("authEmail").value.trim();
@@ -233,21 +232,35 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
     errEl.textContent = "";
 
     try {
+        let userCred;
         if (isRegisterMode) {
-            const cred = await createUserWithEmailAndPassword(auth, email, password);
-            await setDoc(doc(db, "users", cred.user.uid), {
+            userCred = await createUserWithEmailAndPassword(auth, email, password);
+            await setDoc(doc(db, "users", userCred.user.uid), {
                 name: name || email.split("@")[0],
                 email,
                 createdAt: serverTimestamp()
             });
-            showToast("Account created! Welcome to ITU Nexus");
+            showToast("Account created! Welcome to ITU Portal");
         } else {
-            await signInWithEmailAndPassword(auth, email, password);
+            userCred = await signInWithEmailAndPassword(auth, email, password);
             showToast("Welcome back!");
         }
-        closeModal("authModal");
+
+        // Direct unlock without waiting for onAuthStateChanged
+        hasSignedInThisLoad = true;
+        currentUser = userCred.user;
+        authGate.style.display = "none";
+        appShell.style.display = "flex";
+
+        const shortName = currentUser.email.split("@")[0];
+        userAvatar.textContent = shortName.slice(0, 2).toUpperCase();
+        userName.textContent = shortName;
+        userSub.textContent = "AI-26 • ITU";
+
         document.getElementById("authForm").reset();
+        await loadAllData();
     } catch (err) {
+        hasSignedInThisLoad = false;
         errEl.textContent = err.message.replace("Firebase: ", "");
     }
 });
@@ -267,47 +280,33 @@ document.querySelectorAll(".pill").forEach(pill => {
     });
 });
 
-// Auth State (Auto-prompt Sign In if logged out)
+// ===== STRICT AUTH STATE GATE =====
 onAuthStateChanged(auth, async (user) => {
-    currentUser = user;
-    if (user) {
+    if (user && hasSignedInThisLoad) {
+        currentUser = user;
+        authGate.style.display = "none";
+        appShell.style.display = "flex";
+
         const shortName = user.email.split("@")[0];
         userAvatar.textContent = shortName.slice(0, 2).toUpperCase();
         userName.textContent = shortName;
         userSub.textContent = "AI-26 • ITU";
-        portalBtnText.textContent = "↪ Sign out";
-        if (topAuthBtn) topAuthBtn.textContent = "Sign out";
-        syncStatusText.textContent = "Firestore synced";
-        courseControls.style.display = "flex";
-        assignmentControls.style.display = "flex";
-        closeModal("authModal");
         await loadAllData();
     } else {
-        userAvatar.textContent = "ST";
-        userName.textContent = "Guest Student";
-        userSub.textContent = "Not signed in";
-        portalBtnText.textContent = "↪ Sign in";
-        if (topAuthBtn) topAuthBtn.textContent = "Sign in";
-        syncStatusText.textContent = "Sign in to sync";
-        courseControls.style.display = "none";
-        assignmentControls.style.display = "none";
+        currentUser = null;
+        hasSignedInThisLoad = false;
+        appShell.style.display = "none";
+        authGate.style.display = "flex";
         cachedCourses = [];
         cachedAssignments = [];
-        updateStats();
-        renderSignedOutStates();
-        openModal("authModal");
+        toggleSidebar(false);
+        closeCourseDrawer();
     }
 });
 
-function renderSignedOutStates() {
-    document.getElementById("dashboardCoursesGrid").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in to load your workspace</h3><p>Click <strong>Sign in</strong> in the top bar to sync your ITU courses from Firestore.</p></div>`;
-    document.getElementById("upcomingDeadlinesList").innerHTML = `<div class="empty-mini">Sign in to view upcoming deadlines.</div>`;
-    document.getElementById("coursesContainer").innerHTML = `<div class="empty-card"><span>🔒</span><h3>Sign in Required</h3><p>Click <strong>Sign in</strong> in the top bar to view and manage courses.</p></div>`;
-    document.getElementById("assignmentsContainer").innerHTML = `<div class="empty-card"><span>📝</span><h3>No Assignments Yet</h3><p>Sign in to view and submit assignments.</p></div>`;
-}
-
 // Firestore Load
 async function loadAllData() {
+    if (!currentUser) return;
     const courseSnap = await getDocs(collection(db, "courses"));
     cachedCourses = courseSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
@@ -434,7 +433,7 @@ function renderCourses() {
     }).join("")}</div>`;
 }
 
-// ===== GCR-Style Assignments View =====
+// ===== Assignments View =====
 function renderAssignments() {
     let list = [...cachedAssignments].sort((a, b) => (a.deadline || "").localeCompare(b.deadline || ""));
     list = list.filter(a => {
@@ -493,7 +492,7 @@ function renderAssignments() {
 
 // ===== Add/Edit Course Modal =====
 function openNewCourseModal() {
-    if (!currentUser) { openModal("authModal"); return; }
+    if (!currentUser) return;
     document.getElementById("editCourseId").value = "";
     document.getElementById("courseModalTitle").textContent = "Add New Course";
     document.getElementById("courseSubmitBtn").textContent = "Save Course";
@@ -504,9 +503,9 @@ function openNewCourseModal() {
 document.getElementById("dashAddCourseBtn").addEventListener("click", openNewCourseModal);
 document.getElementById("openAddCourseBtn").addEventListener("click", openNewCourseModal);
 
-// Course Save
 document.getElementById("courseForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!currentUser) return;
     const editId = document.getElementById("editCourseId").value;
     const payload = {
         name: document.getElementById("courseName").value.trim(),
@@ -527,7 +526,6 @@ document.getElementById("courseForm").addEventListener("submit", async (e) => {
     await loadAllData();
 });
 
-// File Reader Helper
 function readFileAsDataURL(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -537,7 +535,7 @@ function readFileAsDataURL(file) {
     });
 }
 
-// ===== GCR Submit & Unsubmit Handlers =====
+// ===== Submit & Unsubmit Handlers =====
 window.openSubmitModal = (id) => {
     const a = cachedAssignments.find(x => x.id === id);
     if (!a || !currentUser) return;
@@ -560,15 +558,13 @@ document.getElementById("submitWorkForm").addEventListener("submit", async (e) =
     }
 
     const fileData = await readFileAsDataURL(file);
-    const submissionObj = {
-        fileName: file.name,
-        fileType: file.type || "application/octet-stream",
-        fileData,
-        submittedAt: new Date().toISOString()
-    };
-
     await updateDoc(doc(db, "assignments", id), {
-        [`submissions.${currentUser.uid}`]: submissionObj
+        [`submissions.${currentUser.uid}`]: {
+            fileName: file.name,
+            fileType: file.type || "application/octet-stream",
+            fileData,
+            submittedAt: new Date().toISOString()
+        }
     });
 
     closeModal("submitWorkModal");
@@ -619,10 +615,9 @@ window.viewSubmittedFile = (id) => {
     if (sub && sub.fileData) previewFileInModal(sub.fileName, sub.fileType, sub.fileData);
 };
 
-// Course Edit/Delete
 window.editCourse = (id) => {
     const c = cachedCourses.find(x => x.id === id);
-    if (!c) return;
+    if (!c || !currentUser) return;
     document.getElementById("editCourseId").value = c.id;
     document.getElementById("courseName").value = c.name;
     document.getElementById("courseCode").value = c.code;
@@ -635,7 +630,7 @@ window.editCourse = (id) => {
 };
 
 window.deleteCourse = async (id) => {
-    if (!confirm("Delete this course?")) return;
+    if (!currentUser || !confirm("Delete this course?")) return;
     await deleteDoc(doc(db, "courses", id));
     showToast("Course deleted", "error");
     await loadAllData();
@@ -648,7 +643,7 @@ const GRADE_POINTS = {
 };
 
 function getSavedGpaPrefs() {
-    try { return JSON.parse(localStorage.getItem("ituNexusGpaPrefs") || "{}"); }
+    try { return JSON.parse(localStorage.getItem("ituPortalGpaPrefs") || "{}"); }
     catch { return {}; }
 }
 
@@ -693,7 +688,7 @@ function renderGpaCalculator(coursesList = []) {
             const prefs = getSavedGpaPrefs();
             if (!prefs[id]) prefs[id] = { credits: 3, grade: "A" };
             prefs[id][field] = e.target.value;
-            localStorage.setItem("ituNexusGpaPrefs", JSON.stringify(prefs));
+            localStorage.setItem("ituPortalGpaPrefs", JSON.stringify(prefs));
             calculateLiveGPA();
             renderAttendance(cachedCourses);
         });
@@ -710,12 +705,7 @@ function getAllowedAbsences(courseId) {
 
 async function renderAttendance(coursesList = cachedCourses) {
     const container = document.getElementById("attendanceContainer");
-    if (!container) return;
-
-    if (!currentUser) {
-        container.innerHTML = `<div class="empty-card"><span>📅</span><h3>Attendance Not Loaded</h3><p>Sign in to view your attendance.</p></div>`;
-        return;
-    }
+    if (!container || !currentUser) return;
 
     if (!coursesList.length) {
         container.innerHTML = `<div class="empty-card"><span>📅</span><h3>No Courses Found</h3><p>Enrolled courses will appear here.</p></div>`;
