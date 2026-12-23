@@ -5,6 +5,8 @@ import {
     signOut,
     onAuthStateChanged,
     sendPasswordResetEmail,
+    verifyPasswordResetCode,
+    confirmPasswordReset,
     setPersistence,
     inMemoryPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -20,11 +22,16 @@ let cachedAssignments = [];
 let currentFilter = "all";
 let courseSearchQuery = "";
 
+// Check if URL has a Firebase password reset code (oobCode)
+const urlParams = new URLSearchParams(window.location.search);
+const oobCode = urlParams.get("oobCode");
+
 // Disable auto-login across refreshes — user MUST sign in every time
 setPersistence(auth, inMemoryPersistence).catch(console.error);
 
 // Elements
 const authGate = document.getElementById("authGate");
+const resetGate = document.getElementById("resetGate");
 const appShell = document.getElementById("appShell");
 const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
@@ -196,7 +203,7 @@ authSwitchLink.addEventListener("click", () => {
     if (forgotPasswordLink) forgotPasswordLink.style.display = isRegisterMode ? "none" : "inline";
 });
 
-// Forgot Password (English)
+// Forgot Password (with actionCodeSettings redirect to your custom page)
 if (forgotPasswordLink) {
     forgotPasswordLink.addEventListener("click", async () => {
         const email = document.getElementById("authEmail").value.trim();
@@ -211,7 +218,11 @@ if (forgotPasswordLink) {
         }
 
         try {
-            await sendPasswordResetEmail(auth, email);
+            const actionCodeSettings = {
+                url: "https://muhammadrayyanimran.github.io/itu-lms/index.html",
+                handleCodeInApp: false
+            };
+            await sendPasswordResetEmail(auth, email, actionCodeSettings);
             errEl.style.color = "var(--green)";
             errEl.textContent = "Password reset link sent! Please check your inbox and spam folder.";
             showToast("Reset email sent!");
@@ -246,7 +257,6 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
             showToast("Welcome back!");
         }
 
-        // Direct unlock without waiting for onAuthStateChanged
         hasSignedInThisLoad = true;
         currentUser = userCred.user;
         authGate.style.display = "none";
@@ -282,9 +292,18 @@ document.querySelectorAll(".pill").forEach(pill => {
 
 // ===== STRICT AUTH STATE GATE =====
 onAuthStateChanged(auth, async (user) => {
+    // If user opened a password reset link, keep the reset screen visible
+    if (oobCode) {
+        authGate.style.display = "none";
+        appShell.style.display = "none";
+        if (resetGate) resetGate.style.display = "flex";
+        return;
+    }
+
     if (user && hasSignedInThisLoad) {
         currentUser = user;
         authGate.style.display = "none";
+        if (resetGate) resetGate.style.display = "none";
         appShell.style.display = "flex";
 
         const shortName = user.email.split("@")[0];
@@ -296,6 +315,7 @@ onAuthStateChanged(auth, async (user) => {
         currentUser = null;
         hasSignedInThisLoad = false;
         appShell.style.display = "none";
+        if (resetGate) resetGate.style.display = "none";
         authGate.style.display = "flex";
         cachedCourses = [];
         cachedAssignments = [];
@@ -768,4 +788,56 @@ async function renderAttendance(coursesList = cachedCourses) {
             <div class="att-status ${cls}">${statusText}</div>
         </div>`;
     }).join("")}</div>`;
+}
+
+// ===== IN-PAGE PASSWORD RESET HANDLER (No extra HTML file needed) =====
+if (oobCode && resetGate) {
+    const resetForm = document.getElementById("resetForm");
+    const resetSubtitle = document.getElementById("resetSubtitle");
+    const resetMessage = document.getElementById("resetMessage");
+    const resetSubmitBtn = document.getElementById("resetSubmitBtn");
+
+    authGate.style.display = "none";
+    appShell.style.display = "none";
+    resetGate.style.display = "flex";
+
+    verifyPasswordResetCode(auth, oobCode)
+        .then((email) => {
+            resetSubtitle.textContent = `Verified for ${email}. Choose a strong new password.`;
+            resetForm.style.display = "block";
+        })
+        .catch(() => {
+            resetSubtitle.textContent = "This reset link has expired or was already used.";
+            resetMessage.style.color = "var(--danger)";
+            resetMessage.textContent = "Please go back to Sign In and click 'Forgot password?' again.";
+        });
+
+    resetForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const newPass = document.getElementById("newPassword").value;
+        const confirmPass = document.getElementById("confirmPassword").value;
+
+        if (newPass !== confirmPass) {
+            resetMessage.style.color = "var(--danger)";
+            resetMessage.textContent = "Passwords do not match!";
+            return;
+        }
+
+        resetSubmitBtn.disabled = true;
+        resetSubmitBtn.textContent = "Updating...";
+
+        try {
+            await confirmPasswordReset(auth, oobCode, newPass);
+            resetForm.style.display = "none";
+            resetSubtitle.textContent = "Password updated successfully!";
+            resetMessage.style.color = "var(--green)";
+            resetMessage.textContent = "You can now return to Sign In with your new password.";
+            showToast("Password updated!");
+        } catch (err) {
+            resetMessage.style.color = "var(--danger)";
+            resetMessage.textContent = err.message.replace("Firebase: ", "");
+            resetSubmitBtn.disabled = false;
+            resetSubmitBtn.textContent = "Update Password";
+        }
+    });
 }
